@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -std=c17 -Wall -Wextra -g
+CFLAGS = -std=c17 -Wall -Wextra -g -pthread
 TARGET = analyzer
 
 SRC = core/main.c \
@@ -9,7 +9,8 @@ SRC = core/main.c \
       core/stack_trace.c \
       core/similarity.c \
       core/hash_table.c \
-      core/grouping.c
+      core/grouping.c \
+      core/thread_pool.c
 
 HEADERS = core/crash.h \
           core/file_reader.h \
@@ -18,9 +19,10 @@ HEADERS = core/crash.h \
           core/stack_trace.h \
           core/similarity.h \
           core/hash_table.h \
-          core/grouping.h
+          core/grouping.h \
+          core/thread_pool.h
 
-.PHONY: all run compare group clean
+.PHONY: all run compare group sequential clean
 
 all: $(TARGET)
 
@@ -35,6 +37,9 @@ compare: $(TARGET)
 
 group: $(TARGET)
 	./$(TARGET) --group samples/crash_*.log
+
+sequential: $(TARGET)
+	./$(TARGET) --group-sequential samples/crash_*.log
 
 clean:
 	rm -f $(TARGET)

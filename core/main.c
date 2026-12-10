@@ -8,6 +8,7 @@
 #include "stack_trace.h"
 #include "similarity.h"
 #include "grouping.h"
+#include "thread_pool.h"
 
 static const char *display_value(const char *value)
 {
@@ -164,7 +165,8 @@ static int compare_crashes(
 
 static int analyze_multiple_crashes(
     int count,
-    char *filenames[]
+    char *filenames[],
+    int thread_count
 )
 {
     if (count <= 0 || count > MAX_REPORTS)
@@ -191,20 +193,29 @@ static int analyze_multiple_crashes(
         return 1;
     }
 
-    for (int i = 0; i < count; i++)
+    printf("====================================\n");
+    printf("       BATCH CRASH PROCESSING\n");
+    printf("====================================\n");
+
+    printf("Total Files: %d\n", count);
+    printf("Requested Workers: %d\n", thread_count);
+
+    if (analyze_batch(
+            filenames,
+            crashes,
+            count,
+            thread_count,
+            load_crash) != 0)
     {
-        if (load_crash(filenames[i], &crashes[i]) != 0)
-        {
-            fprintf(stderr,
-                    "Failed to analyze: %s\n",
-                    filenames[i]);
+        fprintf(stderr, "Batch analysis failed.\n");
 
-            free(crashes);
-            free(duplicate_of);
+        free(crashes);
+        free(duplicate_of);
 
-            return 1;
-        }
+        return 1;
     }
+
+    printf("All crash reports analyzed successfully!\n\n");
 
     int group_count = group_crashes(
         crashes,
@@ -243,7 +254,18 @@ int main(int argc, char *argv[])
     {
         return analyze_multiple_crashes(
             argc - 2,
-            argv + 2
+            argv + 2,
+            DEFAULT_THREADS
+        );
+    }
+
+    if (argc >= 3 &&
+        strcmp(argv[1], "--group-sequential") == 0)
+    {
+        return analyze_multiple_crashes(
+            argc - 2,
+            argv + 2,
+            1
         );
     }
 
@@ -255,7 +277,8 @@ int main(int argc, char *argv[])
 
     if (argc == 2 &&
         strcmp(argv[1], "--compare") != 0 &&
-        strcmp(argv[1], "--group") != 0)
+        strcmp(argv[1], "--group") != 0 &&
+        strcmp(argv[1], "--group-sequential") != 0)
     {
         CrashReport crash;
 
@@ -275,6 +298,9 @@ int main(int argc, char *argv[])
 
     fprintf(stderr,
             "       ./analyzer --group <file1> <file2> ...\n");
+
+    fprintf(stderr,
+            "       ./analyzer --group-sequential <file1> <file2> ...\n");
 
     return 1;
 }
