@@ -3,6 +3,7 @@
 #include "crash.h"
 #include "file_reader.h"
 #include "parser.h"
+#include "signal_analyzer.h"
 
 static const char *display_value(const char *value)
 {
@@ -29,6 +30,8 @@ int main(int argc, char *argv[])
         free(content);
         return 1;
     }
+
+    analyze_signal(&crash);
 
     printf("====================================\n");
     printf("       CRASH REPORT ANALYZER\n");
@@ -57,8 +60,18 @@ int main(int argc, char *argv[])
     printf("Message     : %s\n",
            display_value(crash.error_message));
 
+    printf("\n====================================\n");
+    printf("           CRASH ANALYSIS\n");
     printf("====================================\n");
-    printf("Crash report parsed successfully!\n");
+
+    printf("Probable Cause:\n%s\n",
+           crash.probable_cause);
+
+    printf("\nRecommendation:\n%s\n",
+           crash.recommendation);
+
+    printf("\n====================================\n");
+    printf("Crash analyzed successfully!\n");
 
     free(content);
 
