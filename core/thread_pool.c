@@ -156,7 +156,7 @@ int analyze_batch(
         }
     }
 
-    printf("Workers Used: %d\n", workers_used);
+fprintf(stderr, "Workers Used: %d\n", workers_used);
 
     pthread_mutex_destroy(&pool.mutex);
 
