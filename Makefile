@@ -5,12 +5,14 @@ TARGET = analyzer
 SRC = core/main.c \
       core/file_reader.c \
       core/parser.c \
-      core/signal_analyzer.c
+      core/signal_analyzer.c \
+      core/stack_trace.c
 
 HEADERS = core/crash.h \
           core/file_reader.h \
           core/parser.h \
-          core/signal_analyzer.h
+          core/signal_analyzer.h \
+          core/stack_trace.h
 
 .PHONY: all run clean
 

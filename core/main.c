@@ -4,6 +4,7 @@
 #include "file_reader.h"
 #include "parser.h"
 #include "signal_analyzer.h"
+#include "stack_trace.h"
 
 static const char *display_value(const char *value)
 {
@@ -31,7 +32,15 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    if (parse_stack_trace(content, &crash) != 0)
+    {
+        free(content);
+        return 1;
+    }
+
     analyze_signal(&crash);
+
+    free(content);
 
     printf("====================================\n");
     printf("       CRASH REPORT ANALYZER\n");
@@ -70,10 +79,10 @@ int main(int argc, char *argv[])
     printf("\nRecommendation:\n%s\n",
            crash.recommendation);
 
+    print_stack_trace(&crash);
+
     printf("\n====================================\n");
     printf("Crash analyzed successfully!\n");
-
-    free(content);
 
     return 0;
 }

@@ -1,0 +1,4 @@
+Application: test
+Signal: SIGSEGV
+Stack Trace:
+#invalid
