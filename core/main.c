@@ -7,6 +7,7 @@
 #include "signal_analyzer.h"
 #include "stack_trace.h"
 #include "similarity.h"
+#include "grouping.h"
 
 static const char *display_value(const char *value)
 {
@@ -161,8 +162,91 @@ static int compare_crashes(
     return 0;
 }
 
+static int analyze_multiple_crashes(
+    int count,
+    char *filenames[]
+)
+{
+    if (count <= 0 || count > MAX_REPORTS)
+    {
+        fprintf(stderr,
+                "Error: Invalid number of crash reports.\n");
+
+        return 1;
+    }
+
+    CrashReport *crashes =
+        calloc((size_t)count, sizeof(*crashes));
+
+    int *duplicate_of =
+        calloc((size_t)count, sizeof(*duplicate_of));
+
+    if (crashes == NULL || duplicate_of == NULL)
+    {
+        fprintf(stderr, "Memory allocation failed.\n");
+
+        free(crashes);
+        free(duplicate_of);
+
+        return 1;
+    }
+
+    for (int i = 0; i < count; i++)
+    {
+        if (load_crash(filenames[i], &crashes[i]) != 0)
+        {
+            fprintf(stderr,
+                    "Failed to analyze: %s\n",
+                    filenames[i]);
+
+            free(crashes);
+            free(duplicate_of);
+
+            return 1;
+        }
+    }
+
+    int group_count = group_crashes(
+        crashes,
+        count,
+        duplicate_of
+    );
+
+    if (group_count < 0)
+    {
+        fprintf(stderr, "Crash grouping failed.\n");
+
+        free(crashes);
+        free(duplicate_of);
+
+        return 1;
+    }
+
+    print_crash_groups(
+        crashes,
+        duplicate_of,
+        filenames,
+        count,
+        group_count
+    );
+
+    free(crashes);
+    free(duplicate_of);
+
+    return 0;
+}
+
 int main(int argc, char *argv[])
 {
+    if (argc >= 3 &&
+        strcmp(argv[1], "--group") == 0)
+    {
+        return analyze_multiple_crashes(
+            argc - 2,
+            argv + 2
+        );
+    }
+
     if (argc == 4 &&
         strcmp(argv[1], "--compare") == 0)
     {
@@ -170,7 +254,8 @@ int main(int argc, char *argv[])
     }
 
     if (argc == 2 &&
-        strcmp(argv[1], "--compare") != 0)
+        strcmp(argv[1], "--compare") != 0 &&
+        strcmp(argv[1], "--group") != 0)
     {
         CrashReport crash;
 
@@ -187,6 +272,9 @@ int main(int argc, char *argv[])
 
     fprintf(stderr,
             "       ./analyzer --compare <file1> <file2>\n");
+
+    fprintf(stderr,
+            "       ./analyzer --group <file1> <file2> ...\n");
 
     return 1;
 }

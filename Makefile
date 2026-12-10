@@ -7,16 +7,20 @@ SRC = core/main.c \
       core/parser.c \
       core/signal_analyzer.c \
       core/stack_trace.c \
-      core/similarity.c
+      core/similarity.c \
+      core/hash_table.c \
+      core/grouping.c
 
 HEADERS = core/crash.h \
           core/file_reader.h \
           core/parser.h \
           core/signal_analyzer.h \
           core/stack_trace.h \
-          core/similarity.h
+          core/similarity.h \
+          core/hash_table.h \
+          core/grouping.h
 
-.PHONY: all run compare clean
+.PHONY: all run compare group clean
 
 all: $(TARGET)
 
@@ -28,6 +32,9 @@ run: $(TARGET)
 
 compare: $(TARGET)
 	./$(TARGET) --compare samples/crash_01.log samples/crash_02.log
+
+group: $(TARGET)
+	./$(TARGET) --group samples/crash_*.log
 
 clean:
 	rm -f $(TARGET)
