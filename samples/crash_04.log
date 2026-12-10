@@ -1,0 +1,11 @@
+Application: memory_manager
+PID: 3072
+Timestamp: 2026-12-10 13:20:00
+Signal: SIGABRT
+Error: Double Free
+Message: Attempted to free allocated memory twice
+
+Stack Trace:
+#0 0x404100 release_memory at memory.c:20
+#1 0x404130 cleanup at memory.c:45
+#2 0x404150 main at memory.c:70

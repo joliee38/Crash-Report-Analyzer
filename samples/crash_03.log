@@ -1,0 +1,11 @@
+Application: math_engine
+PID: 2048
+Timestamp: 2026-12-10 12:00:00
+Signal: SIGFPE
+Error: Arithmetic Exception
+Message: Division by zero
+
+Stack Trace:
+#0 0x403100 divide at math.c:15
+#1 0x403120 compute at math.c:30
+#2 0x403150 main at math.c:50

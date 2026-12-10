@@ -1,36 +1,66 @@
 #include <stdio.h>
-#include <string.h>
+#include <stdlib.h>
 #include "crash.h"
+#include "file_reader.h"
+#include "parser.h"
 
-int main(void)
+static const char *display_value(const char *value)
 {
-    CrashReport crash = {0};
+    return value[0] != '\0' ? value : "Unknown";
+}
 
-    crash.id = 1;
-    crash.pid = 1024;
+int main(int argc, char *argv[])
+{
+    if (argc != 2)
+    {
+        fprintf(stderr, "Usage: ./analyzer <crash_file>\n");
+        return 1;
+    }
 
-    strcpy(crash.application, "calculator");
-    strcpy(crash.signal, "SIGSEGV");
-    strcpy(crash.error_type, "Segmentation Fault");
-    strcpy(crash.timestamp, "2026-12-10 10:30:00");
+    char *content = read_crash_file(argv[1]);
 
-    crash.frame_count = 0;
-    crash.group_id = 0;
-    crash.similarity = 0.0;
+    if (content == NULL)
+        return 1;
+
+    CrashReport crash;
+
+    if (parse_crash_report(content, &crash) != 0)
+    {
+        free(content);
+        return 1;
+    }
 
     printf("====================================\n");
     printf("       CRASH REPORT ANALYZER\n");
     printf("====================================\n");
 
+    printf("File        : %s\n", argv[1]);
     printf("Crash ID    : %d\n", crash.id);
-    printf("Application : %s\n", crash.application);
-    printf("PID         : %d\n", crash.pid);
-    printf("Signal      : %s\n", crash.signal);
-    printf("Error Type  : %s\n", crash.error_type);
-    printf("Timestamp   : %s\n", crash.timestamp);
+
+    printf("Application : %s\n",
+           display_value(crash.application));
+
+    if (crash.pid > 0)
+        printf("PID         : %d\n", crash.pid);
+    else
+        printf("PID         : Unknown\n");
+
+    printf("Timestamp   : %s\n",
+           display_value(crash.timestamp));
+
+    printf("Signal      : %s\n",
+           display_value(crash.signal));
+
+    printf("Error Type  : %s\n",
+           display_value(crash.error_type));
+
+    printf("Message     : %s\n",
+           display_value(crash.error_message));
 
     printf("====================================\n");
-    printf("Core Engine Initialized Successfully!\n");
+    printf("Crash report parsed successfully!\n");
+
+    free(content);
 
     return 0;
 }

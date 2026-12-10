@@ -1,0 +1,11 @@
+Application: calculator
+PID: 1026
+Timestamp: 2026-12-10 14:10:00
+Signal: SIGSEGV
+Error: Segmentation Fault
+Message: Invalid memory access
+
+Stack Trace:
+#0 0x601120 calculate at calculator.c:25
+#1 0x601150 process at calculator.c:40
+#2 0x601180 main at calculator.c:60
