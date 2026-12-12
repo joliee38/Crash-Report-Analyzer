@@ -11,7 +11,10 @@ SRC = core/main.c \
       core/hash_table.c \
       core/grouping.c \
       core/thread_pool.c \
-      core/report.c
+      core/report.c \
+      core/kmp.c \
+      core/levenshtein.c \
+      core/aho_corasick.c
 
 HEADERS = core/crash.h \
           core/file_reader.h \
@@ -22,9 +25,12 @@ HEADERS = core/crash.h \
           core/hash_table.h \
           core/grouping.h \
           core/thread_pool.h \
-          core/report.h
+          core/report.h \
+          core/kmp.h \
+          core/levenshtein.h \
+          core/aho_corasick.h
 
-.PHONY: all run compare group sequential reports clean
+.PHONY: all run compare group sequential reports search clean
 
 all: $(TARGET)
 
@@ -43,6 +49,9 @@ group: $(TARGET)
 sequential: $(TARGET)
 	./$(TARGET) --group-sequential samples/crash_*.log
 
+search: $(TARGET)
+	./$(TARGET) --search "SIGSEGV" samples/crash_*.log
+
 reports: $(TARGET)
 	mkdir -p reports
 	./$(TARGET) --json samples/crash_*.log > reports/crash_report.json
@@ -51,3 +60,12 @@ reports: $(TARGET)
 
 clean:
 	rm -f $(TARGET)
+
+.PHONY: test sanitize
+
+test: $(TARGET)
+	bash tests/run_tests.sh
+
+sanitize:
+	$(CC) $(CFLAGS) -O1 -fsanitize=address,undefined -fno-omit-frame-pointer $(SRC) -o analyzer_sanitized
+	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 ANALYZER=analyzer_sanitized bash tests/run_tests.sh

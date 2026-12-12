@@ -1,0 +1,10 @@
+Application: memory_test
+PID: 4002
+Timestamp: 2026-12-12 10:10:00
+Signal: SIGABRT
+Error: Out of Memory
+Message: Memory allocation failed
+
+Stack Trace:
+#0 0x401200 allocate_memory at memory.c:20
+#1 0x401250 main at memory.c:50

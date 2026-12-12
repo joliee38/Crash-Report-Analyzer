@@ -2,8 +2,9 @@
 #include <string.h>
 #include "report.h"
 #include "similarity.h"
+#include "levenshtein.h"
 
-static void json_string(FILE *out, const char *text)
+void json_write_string(FILE *out, const char *text)
 {
     fputc('"', out);
 
@@ -35,7 +36,8 @@ static void json_string(FILE *out, const char *text)
 
             default:
                 if (ch < 32)
-                    fprintf(out, "\\u%04x", (unsigned int)ch);
+                    fprintf(out, "\\u%04x",
+                            (unsigned int)ch);
                 else
                     fputc(ch, out);
         }
@@ -50,9 +52,9 @@ static void json_field(
     const char *value
 )
 {
-    json_string(out, key);
+    json_write_string(out, key);
     fputs(": ", out);
-    json_string(out, value);
+    json_write_string(out, value);
     fputs(",\n", out);
 }
 
@@ -70,27 +72,98 @@ static const char *get_status(
     return "Group Representative";
 }
 
+static double get_levenshtein_score(
+    const CrashReport *crashes,
+    const int *duplicate_of,
+    int index
+)
+{
+    if (duplicate_of[index] != 0)
+    {
+        for (int i = 0; i < index; i++)
+        {
+            if (crashes[i].id == duplicate_of[index])
+            {
+                return levenshtein_similarity(
+                    &crashes[index],
+                    &crashes[i]
+                );
+            }
+        }
+
+        return -1.0;
+    }
+
+    if (crashes[index].similarity < 0)
+        return -1.0;
+
+    for (int i = 0; i < index; i++)
+    {
+        if (crashes[i].group_id ==
+            crashes[index].group_id)
+        {
+            return levenshtein_similarity(
+                &crashes[index],
+                &crashes[i]
+            );
+        }
+    }
+
+    return -1.0;
+}
+
+static void print_score(
+    FILE *out,
+    const char *key,
+    double score
+)
+{
+    json_write_string(out, key);
+
+    if (score < 0)
+        fprintf(out, ": null,\n");
+    else
+        fprintf(out, ": %.2f,\n", score);
+}
+
+static void count_status(
+    const CrashReport *crashes,
+    const int *duplicate_of,
+    int count,
+    int *duplicates,
+    int *similar
+)
+{
+    *duplicates = 0;
+    *similar = 0;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (duplicate_of[i] != 0)
+            (*duplicates)++;
+        else if (crashes[i].similarity >=
+                 SIMILARITY_THRESHOLD)
+            (*similar)++;
+    }
+}
+
 static void generate_json(
     FILE *out,
     const CrashReport *crashes,
     const int *duplicate_of,
     char *const *filenames,
     int count,
-    int group_count
+    int group_count,
+    char *const *skipped,
+    int skipped_count
 )
 {
-    int duplicates = 0;
-    int similar = 0;
+    int duplicates, similar;
 
-    for (int i = 0; i < count; i++)
-    {
-        if (duplicate_of[i] != 0)
-            duplicates++;
-
-        else if (crashes[i].similarity >=
-                 SIMILARITY_THRESHOLD)
-            similar++;
-    }
+    count_status(
+        crashes, duplicate_of, count,
+        &duplicates, &similar
+    );
 
     fprintf(out, "{\n");
     fprintf(out, "\"total_crashes\": %d,\n", count);
@@ -100,6 +173,20 @@ static void generate_json(
     fprintf(out, "\"threshold\": %.2f,\n",
             SIMILARITY_THRESHOLD);
 
+    fprintf(out, "\"skipped_count\": %d,\n",
+            skipped_count);
+
+    fprintf(out, "\"skipped\": [");
+
+    for (int i = 0; i < skipped_count; i++)
+    {
+        if (i > 0)
+            fprintf(out, ", ");
+
+        json_write_string(out, skipped[i]);
+    }
+
+    fprintf(out, "],\n");
     fprintf(out, "\"crashes\": [\n");
 
     for (int i = 0; i < count; i++)
@@ -107,7 +194,6 @@ static void generate_json(
         const CrashReport *c = &crashes[i];
 
         fprintf(out, "{\n");
-
         fprintf(out, "\"id\": %d,\n", c->id);
 
         json_field(out, "filename", filenames[i]);
@@ -124,11 +210,17 @@ static void generate_json(
 
         fprintf(out, "\"group_id\": %d,\n", c->group_id);
 
-        if (c->similarity < 0)
-            fprintf(out, "\"similarity\": null,\n");
-        else
-            fprintf(out, "\"similarity\": %.2f,\n",
-                    c->similarity);
+        print_score(out, "similarity", c->similarity);
+
+        print_score(out, "lcs_similarity", c->similarity);
+
+        print_score(
+            out,
+            "levenshtein_similarity",
+            get_levenshtein_score(
+                crashes, duplicate_of, i
+            )
+        );
 
         fprintf(out, "\"duplicate_of\": %d,\n",
                 duplicate_of[i]);
@@ -149,7 +241,6 @@ static void generate_json(
             const StackFrame *f = &c->frames[j];
 
             fprintf(out, "{\n");
-
             fprintf(out, "\"frame_number\": %d,\n",
                     f->frame_number);
 
@@ -168,8 +259,7 @@ static void generate_json(
             fprintf(out, "\n");
         }
 
-        fprintf(out, "]\n");
-        fprintf(out, "}");
+        fprintf(out, "]\n}");
 
         if (i < count - 1)
             fprintf(out, ",");
@@ -177,8 +267,7 @@ static void generate_json(
         fprintf(out, "\n");
     }
 
-    fprintf(out, "]\n");
-    fprintf(out, "}\n");
+    fprintf(out, "]\n}\n");
 }
 
 static void csv_field(FILE *out, const char *text)
@@ -248,10 +337,7 @@ static void generate_csv(
 
         fprintf(out, ",%d,", duplicate_of[i]);
 
-        csv_field(
-            out,
-            get_status(c, duplicate_of[i])
-        );
+        csv_field(out, get_status(c, duplicate_of[i]));
 
         fprintf(out, ",%d,", c->frame_count);
 
@@ -272,21 +358,17 @@ static void generate_txt(
     const int *duplicate_of,
     char *const *filenames,
     int count,
-    int group_count
+    int group_count,
+    char *const *skipped,
+    int skipped_count
 )
 {
-    int duplicates = 0;
-    int similar = 0;
+    int duplicates, similar;
 
-    for (int i = 0; i < count; i++)
-    {
-        if (duplicate_of[i] != 0)
-            duplicates++;
-
-        else if (crashes[i].similarity >=
-                 SIMILARITY_THRESHOLD)
-            similar++;
-    }
+    count_status(
+        crashes, duplicate_of, count,
+        &duplicates, &similar
+    );
 
     fprintf(out, "====================================\n");
     fprintf(out, "       CRASH ANALYSIS REPORT\n");
@@ -296,10 +378,15 @@ static void generate_txt(
     fprintf(out, "Total Groups: %d\n", group_count);
     fprintf(out, "Exact Duplicates: %d\n", duplicates);
     fprintf(out, "Similar Crashes: %d\n", similar);
-
     fprintf(out, "Algorithm: LCS\n");
+
     fprintf(out, "Threshold: %.2f%%\n",
             SIMILARITY_THRESHOLD);
+
+    fprintf(out, "Skipped Files: %d\n", skipped_count);
+
+    for (int i = 0; i < skipped_count; i++)
+        fprintf(out, "Skipped: %s\n", skipped[i]);
 
     for (int i = 0; i < count; i++)
     {
@@ -370,7 +457,9 @@ int generate_report(
     const int *duplicate_of,
     char *const *filenames,
     int count,
-    int group_count
+    int group_count,
+    char *const *skipped,
+    int skipped_count
 )
 {
     if (output == NULL ||
@@ -378,7 +467,9 @@ int generate_report(
         crashes == NULL ||
         duplicate_of == NULL ||
         filenames == NULL ||
-        count <= 0)
+        count < 0 ||
+        skipped_count < 0 ||
+        (skipped_count > 0 && skipped == NULL))
     {
         return -1;
     }
@@ -387,8 +478,13 @@ int generate_report(
     {
         generate_json(
             output, crashes, duplicate_of,
-            filenames, count, group_count
+            filenames, count, group_count,
+            skipped, skipped_count
         );
+    }
+    else if (count == 0)
+    {
+        return -1;
     }
     else if (strcmp(format, "csv") == 0)
     {
@@ -401,7 +497,8 @@ int generate_report(
     {
         generate_txt(
             output, crashes, duplicate_of,
-            filenames, count, group_count
+            filenames, count, group_count,
+            skipped, skipped_count
         );
     }
     else

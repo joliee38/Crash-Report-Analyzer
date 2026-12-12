@@ -1,0 +1,10 @@
+Application: pointer_test
+PID: 4001
+Timestamp: 2026-12-12 10:00:00
+Signal: SIGSEGV
+Error: Null Pointer
+Message: Attempted to dereference a null pointer
+
+Stack Trace:
+#0 0x401100 access_pointer at pointer.c:15
+#1 0x401150 main at pointer.c:30

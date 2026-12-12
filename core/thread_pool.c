@@ -52,12 +52,14 @@ int analyze_batch(
     CrashReport *crashes,
     int count,
     int thread_count,
-    CrashLoader loader
+    CrashLoader loader,
+    int *results
 )
 {
     if (filenames == NULL ||
         crashes == NULL ||
         loader == NULL ||
+        results == NULL ||
         count <= 0 ||
         thread_count <= 0 ||
         thread_count > MAX_THREADS)
@@ -75,23 +77,16 @@ int analyze_batch(
     pool.count = count;
     pool.next_index = 0;
     pool.loader = loader;
+    pool.results = results;
 
-    pool.results = calloc(
-        (size_t)count,
-        sizeof(*pool.results)
-    );
-
-    if (pool.results == NULL)
-    {
-        fprintf(stderr, "Memory allocation failed.\n");
-        return -1;
-    }
+    for (int i = 0; i < count; i++)
+        results[i] = -1;
 
     if (pthread_mutex_init(&pool.mutex, NULL) != 0)
     {
-        fprintf(stderr, "Mutex initialization failed.\n");
+        fprintf(stderr,
+                "Mutex initialization failed.\n");
 
-        free(pool.results);
         return -1;
     }
 
@@ -135,32 +130,20 @@ int analyze_batch(
             {
                 if (pthread_join(threads[i], NULL) != 0)
                 {
-                    fprintf(stderr, "Thread join failed.\n");
+                    fprintf(stderr,
+                            "Thread join failed.\n");
+
                     abort();
                 }
             }
         }
     }
 
-    int failed = 0;
-
-    for (int i = 0; i < count; i++)
-    {
-        if (pool.results[i] != 0)
-        {
-            fprintf(stderr,
-                    "Failed to analyze: %s\n",
-                    filenames[i]);
-
-            failed = 1;
-        }
-    }
-
-fprintf(stderr, "Workers Used: %d\n", workers_used);
+    fprintf(stderr,
+            "Workers Used: %d\n",
+            workers_used);
 
     pthread_mutex_destroy(&pool.mutex);
 
-    free(pool.results);
-
-    return failed ? -1 : 0;
+    return 0;
 }

@@ -1,0 +1,9 @@
+Application: memory_test
+PID: 4004
+Signal: SIGSEGV
+Error: Use-After-Free
+Message: Access to released memory
+
+Stack Trace:
+#0 0x401400 access_memory at memory.c:40
+#1 0x401450 main at memory.c:70

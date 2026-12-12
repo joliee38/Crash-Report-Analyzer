@@ -10,6 +10,8 @@
 #include "grouping.h"
 #include "thread_pool.h"
 #include "report.h"
+#include "kmp.h"
+#include "levenshtein.h"
 
 static const char *display_value(const char *value)
 {
@@ -109,14 +111,20 @@ static int compare_crashes(
 
     int common = lcs_length(&first, &second);
 
-    double similarity =
+    double lcs_score =
         calculate_similarity(&first, &second);
+
+    int edit_distance =
+        levenshtein_distance(&first, &second);
+
+    double edit_score =
+        levenshtein_similarity(&first, &second);
 
     printf("====================================\n");
     printf("       CRASH SIMILARITY ANALYZER\n");
     printf("====================================\n");
 
-    printf("Algorithm: Longest Common Subsequence\n");
+    printf("Algorithms: LCS and Levenshtein\n");
 
     printf("\nFirst Crash:\n");
     printf("File        : %s\n", first_file);
@@ -138,22 +146,33 @@ static int compare_crashes(
     printf("          SIMILARITY RESULT\n");
     printf("====================================\n");
 
-    if (similarity < 0.0)
+    if (lcs_score < 0.0 || edit_score < 0.0)
     {
-        printf("Similarity: Unavailable\n");
+        printf("LCS Similarity: Unavailable\n");
+        printf("Levenshtein Similarity: Unavailable\n");
         printf("Result: Insufficient stack trace data.\n");
+
         return 0;
     }
 
-    printf("LCS Length : %d\n", common);
-    printf("Similarity : %.2f%%\n", similarity);
-    printf("Threshold  : %.2f%%\n",
+    printf("LCS Length             : %d\n", common);
+
+    printf("LCS Similarity         : %.2f%%\n",
+           lcs_score);
+
+    printf("Levenshtein Distance   : %d\n",
+           edit_distance);
+
+    printf("Levenshtein Similarity : %.2f%%\n",
+           edit_score);
+
+    printf("Threshold              : %.2f%%\n",
            SIMILARITY_THRESHOLD);
 
     if (are_similar(&first, &second))
-        printf("Result     : Similar Crashes\n");
+        printf("Result: Similar Crashes\n");
     else
-        printf("Result     : Different Crashes\n");
+        printf("Result: Different Crashes\n");
 
     printf("====================================\n");
 
@@ -178,16 +197,19 @@ static int analyze_multiple_crashes(
     CrashReport *crashes =
         calloc((size_t)count, sizeof(*crashes));
 
-    int *duplicate_of =
-        calloc((size_t)count, sizeof(*duplicate_of));
+    int duplicate_of[MAX_REPORTS] = {0};
+    int results[MAX_REPORTS] = {0};
 
-    if (crashes == NULL || duplicate_of == NULL)
+    char *valid_filenames[MAX_REPORTS];
+    char *skipped[MAX_REPORTS];
+
+    int valid_count = 0;
+    int skipped_count = 0;
+    int exit_code = 1;
+
+    if (crashes == NULL)
     {
         fprintf(stderr, "Memory allocation failed.\n");
-
-        free(crashes);
-        free(duplicate_of);
-
         return 1;
     }
 
@@ -208,78 +230,149 @@ static int analyze_multiple_crashes(
             crashes,
             count,
             thread_count,
-            load_crash) != 0)
+            load_crash,
+            results) != 0)
     {
         fprintf(stderr, "Batch analysis failed.\n");
 
-        free(crashes);
-        free(duplicate_of);
+        goto cleanup;
+    }
 
-        return 1;
+    for (int i = 0; i < count; i++)
+    {
+        if (results[i] == 0)
+        {
+            if (valid_count != i)
+                crashes[valid_count] = crashes[i];
+
+            valid_filenames[valid_count++] = filenames[i];
+        }
+        else
+        {
+            skipped[skipped_count++] = filenames[i];
+
+            fprintf(stderr,
+                    "Skipped: %s\n", filenames[i]);
+        }
+    }
+
+    if (format == NULL)
+    {
+        printf("Successful Files: %d\n", valid_count);
+        printf("Skipped Files: %d\n", skipped_count);
+    }
+
+    if (valid_count == 0)
+    {
+        fprintf(stderr,
+                "Error: All crash reports failed.\n");
+
+        if (format != NULL &&
+            strcmp(format, "json") == 0)
+        {
+            if (generate_report(
+                    stdout,
+                    format,
+                    crashes,
+                    duplicate_of,
+                    valid_filenames,
+                    0,
+                    0,
+                    skipped,
+                    skipped_count) != 0)
+            {
+                fprintf(stderr,
+                        "Report generation failed.\n");
+            }
+        }
+
+        goto cleanup;
     }
 
     int group_count = group_crashes(
         crashes,
-        count,
+        valid_count,
         duplicate_of
     );
 
     if (group_count < 0)
     {
         fprintf(stderr, "Crash grouping failed.\n");
-
-        free(crashes);
-        free(duplicate_of);
-
-        return 1;
+        goto cleanup;
     }
-
-    int result = 0;
 
     if (format != NULL)
     {
-        result = generate_report(
-            stdout,
-            format,
-            crashes,
-            duplicate_of,
-            filenames,
-            count,
-            group_count
-        );
-
-        if (result != 0)
+        if (generate_report(
+                stdout,
+                format,
+                crashes,
+                duplicate_of,
+                valid_filenames,
+                valid_count,
+                group_count,
+                skipped,
+                skipped_count) != 0)
+        {
             fprintf(stderr, "Report generation failed.\n");
+            goto cleanup;
+        }
     }
     else
     {
-        printf("All crash reports analyzed successfully!\n\n");
+        printf("\nValid crash reports analyzed successfully!\n\n");
 
         print_crash_groups(
             crashes,
             duplicate_of,
-            filenames,
-            count,
+            valid_filenames,
+            valid_count,
             group_count
         );
     }
 
-    free(crashes);
-    free(duplicate_of);
+    exit_code = 0;
 
-    return result != 0 ? 1 : 0;
+cleanup:
+
+    free(crashes);
+
+    return exit_code;
 }
 
 int main(int argc, char *argv[])
 {
+    if (argc >= 2 &&
+        (strcmp(argv[1], "--search") == 0 ||
+         strcmp(argv[1], "--search-json") == 0))
+    {
+        if (argc < 4)
+        {
+            fprintf(stderr,
+                    "Usage: ./analyzer %s <pattern> <files>\n",
+                    argv[1]);
+
+            return 2;
+        }
+
+        if (strcmp(argv[1], "--search-json") == 0)
+        {
+            return search_crash_files_json(
+                argv[2], argc - 3, argv + 3
+            );
+        }
+
+        return search_crash_files(
+            argv[2], argc - 3, argv + 3
+        );
+    }
+
     if (argc >= 3 &&
         strcmp(argv[1], "--group") == 0)
     {
         return analyze_multiple_crashes(
-            argc - 2,
-            argv + 2,
-            DEFAULT_THREADS,
-            NULL
+            argc - 2, argv + 2,
+            DEFAULT_THREADS, NULL
         );
     }
 
@@ -287,10 +380,7 @@ int main(int argc, char *argv[])
         strcmp(argv[1], "--group-sequential") == 0)
     {
         return analyze_multiple_crashes(
-            argc - 2,
-            argv + 2,
-            1,
-            NULL
+            argc - 2, argv + 2, 1, NULL
         );
     }
 
@@ -298,10 +388,8 @@ int main(int argc, char *argv[])
         strcmp(argv[1], "--json") == 0)
     {
         return analyze_multiple_crashes(
-            argc - 2,
-            argv + 2,
-            DEFAULT_THREADS,
-            "json"
+            argc - 2, argv + 2,
+            DEFAULT_THREADS, "json"
         );
     }
 
@@ -309,10 +397,8 @@ int main(int argc, char *argv[])
         strcmp(argv[1], "--csv") == 0)
     {
         return analyze_multiple_crashes(
-            argc - 2,
-            argv + 2,
-            DEFAULT_THREADS,
-            "csv"
+            argc - 2, argv + 2,
+            DEFAULT_THREADS, "csv"
         );
     }
 
@@ -320,10 +406,8 @@ int main(int argc, char *argv[])
         strcmp(argv[1], "--txt") == 0)
     {
         return analyze_multiple_crashes(
-            argc - 2,
-            argv + 2,
-            DEFAULT_THREADS,
-            "txt"
+            argc - 2, argv + 2,
+            DEFAULT_THREADS, "txt"
         );
     }
 
@@ -346,25 +430,15 @@ int main(int argc, char *argv[])
     }
 
     fprintf(stderr,
-            "Usage: ./analyzer <crash_file>\n");
-
-    fprintf(stderr,
-            "       ./analyzer --compare <file1> <file2>\n");
-
-    fprintf(stderr,
-            "       ./analyzer --group <files>\n");
-
-    fprintf(stderr,
-            "       ./analyzer --group-sequential <files>\n");
-
-    fprintf(stderr,
-            "       ./analyzer --json <files>\n");
-
-    fprintf(stderr,
-            "       ./analyzer --csv <files>\n");
-
-    fprintf(stderr,
-            "       ./analyzer --txt <files>\n");
+        "Usage: ./analyzer <crash_file>\n"
+        "       ./analyzer --compare <file1> <file2>\n"
+        "       ./analyzer --group <files>\n"
+        "       ./analyzer --group-sequential <files>\n"
+        "       ./analyzer --json <files>\n"
+        "       ./analyzer --csv <files>\n"
+        "       ./analyzer --txt <files>\n"
+        "       ./analyzer --search <pattern> <files>\n"
+        "       ./analyzer --search-json <pattern> <files>\n");
 
     return 1;
 }

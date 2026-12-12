@@ -1,0 +1,228 @@
+{
+"total_crashes": 5,
+"total_groups": 3,
+"exact_duplicates": 1,
+"similar_crashes": 1,
+"threshold": 75.00,
+"skipped_count": 1,
+"skipped": ["tests/invalid.log"],
+"crashes": [
+{
+"id": 1,
+"filename": "samples/crash_01.log",
+"application": "calculator",
+"pid": 1024,
+"timestamp": "2026-12-10 10:30:00",
+"signal": "SIGSEGV",
+"error_type": "Segmentation Fault",
+"error_message": "Invalid memory access",
+"probable_cause": "Possible invalid memory access.",
+"recommendation": "Check pointers, array boundaries, and memory lifetime.",
+"group_id": 1,
+"similarity": null,
+"lcs_similarity": null,
+"levenshtein_similarity": null,
+"duplicate_of": 0,
+"status": "Group Representative",
+"frame_count": 3,
+"stack_trace": [
+{
+"frame_number": 0,
+"address": "0x401120",
+"function": "calculate",
+"file": "calculator.c",
+"line_number": 25
+},
+{
+"frame_number": 1,
+"address": "0x401150",
+"function": "process",
+"file": "calculator.c",
+"line_number": 40
+},
+{
+"frame_number": 2,
+"address": "0x401180",
+"function": "main",
+"file": "calculator.c",
+"line_number": 60
+}
+]
+},
+{
+"id": 2,
+"filename": "samples/crash_02.log",
+"application": "calculator",
+"pid": 1025,
+"timestamp": "2026-12-10 11:15:00",
+"signal": "SIGSEGV",
+"error_type": "Segmentation Fault",
+"error_message": "Invalid memory access",
+"probable_cause": "Possible invalid memory access.",
+"recommendation": "Check pointers, array boundaries, and memory lifetime.",
+"group_id": 1,
+"similarity": 75.00,
+"lcs_similarity": 75.00,
+"levenshtein_similarity": 75.00,
+"duplicate_of": 0,
+"status": "Similar Crash",
+"frame_count": 4,
+"stack_trace": [
+{
+"frame_number": 0,
+"address": "0x502120",
+"function": "calculate",
+"file": "calculator.c",
+"line_number": 25
+},
+{
+"frame_number": 1,
+"address": "0x502140",
+"function": "validate",
+"file": "calculator.c",
+"line_number": 32
+},
+{
+"frame_number": 2,
+"address": "0x502150",
+"function": "process",
+"file": "calculator.c",
+"line_number": 40
+},
+{
+"frame_number": 3,
+"address": "0x502180",
+"function": "main",
+"file": "calculator.c",
+"line_number": 60
+}
+]
+},
+{
+"id": 3,
+"filename": "samples/crash_03.log",
+"application": "math_engine",
+"pid": 2048,
+"timestamp": "2026-12-10 12:00:00",
+"signal": "SIGFPE",
+"error_type": "Arithmetic Exception",
+"error_message": "Division by zero",
+"probable_cause": "Possible division by zero or arithmetic exception.",
+"recommendation": "Validate operands and check arithmetic operations.",
+"group_id": 2,
+"similarity": null,
+"lcs_similarity": null,
+"levenshtein_similarity": null,
+"duplicate_of": 0,
+"status": "Group Representative",
+"frame_count": 3,
+"stack_trace": [
+{
+"frame_number": 0,
+"address": "0x403100",
+"function": "divide",
+"file": "math.c",
+"line_number": 15
+},
+{
+"frame_number": 1,
+"address": "0x403120",
+"function": "compute",
+"file": "math.c",
+"line_number": 30
+},
+{
+"frame_number": 2,
+"address": "0x403150",
+"function": "main",
+"file": "math.c",
+"line_number": 50
+}
+]
+},
+{
+"id": 4,
+"filename": "samples/crash_04.log",
+"application": "memory_manager",
+"pid": 3072,
+"timestamp": "2026-12-10 13:20:00",
+"signal": "SIGABRT",
+"error_type": "Double Free",
+"error_message": "Attempted to free allocated memory twice",
+"probable_cause": "Memory may have been freed twice.",
+"recommendation": "Review memory ownership and free each allocation once.",
+"group_id": 3,
+"similarity": null,
+"lcs_similarity": null,
+"levenshtein_similarity": null,
+"duplicate_of": 0,
+"status": "Group Representative",
+"frame_count": 3,
+"stack_trace": [
+{
+"frame_number": 0,
+"address": "0x404100",
+"function": "release_memory",
+"file": "memory.c",
+"line_number": 20
+},
+{
+"frame_number": 1,
+"address": "0x404130",
+"function": "cleanup",
+"file": "memory.c",
+"line_number": 45
+},
+{
+"frame_number": 2,
+"address": "0x404150",
+"function": "main",
+"file": "memory.c",
+"line_number": 70
+}
+]
+},
+{
+"id": 5,
+"filename": "samples/crash_05.log",
+"application": "calculator",
+"pid": 1026,
+"timestamp": "2026-12-10 14:10:00",
+"signal": "SIGSEGV",
+"error_type": "Segmentation Fault",
+"error_message": "Invalid memory access",
+"probable_cause": "Possible invalid memory access.",
+"recommendation": "Check pointers, array boundaries, and memory lifetime.",
+"group_id": 1,
+"similarity": 100.00,
+"lcs_similarity": 100.00,
+"levenshtein_similarity": 100.00,
+"duplicate_of": 1,
+"status": "Exact Duplicate",
+"frame_count": 3,
+"stack_trace": [
+{
+"frame_number": 0,
+"address": "0x601120",
+"function": "calculate",
+"file": "calculator.c",
+"line_number": 25
+},
+{
+"frame_number": 1,
+"address": "0x601150",
+"function": "process",
+"file": "calculator.c",
+"line_number": 40
+},
+{
+"frame_number": 2,
+"address": "0x601180",
+"function": "main",
+"file": "calculator.c",
+"line_number": 60
+}
+]
+}
+]
+}

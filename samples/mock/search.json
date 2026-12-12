@@ -1,0 +1,11 @@
+{
+"pattern": "SIGSEGV",
+"algorithm": "KMP",
+"results": [
+{"file": "samples/crash_01.log", "line": 4, "text": "Signal: SIGSEGV"},
+{"file": "samples/crash_02.log", "line": 4, "text": "Signal: SIGSEGV"},
+{"file": "samples/crash_05.log", "line": 4, "text": "Signal: SIGSEGV"}
+],
+"matching_lines": 3,
+"skipped": []
+}

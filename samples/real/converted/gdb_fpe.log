@@ -1,0 +1,12 @@
+Application: gdb_demo
+Signal: SIGFPE
+Error: Arithmetic Exception
+Message: GDB captured SIGFPE.
+
+Stack Trace:
+#0 0x0 __pthread_kill_implementation at pthread_kill.c:44
+#1 0x0 __pthread_kill_internal at pthread_kill.c:89
+#2 0x0 __GI___pthread_kill at pthread_kill.c:100
+#3 0x00007ffff7c45b7e __GI_raise at raise.c:26
+#4 0x00005555555551b0 arithmetic_exception at gdb_demo.c:13
+#5 0x0000555555555231 main at gdb_demo.c:30

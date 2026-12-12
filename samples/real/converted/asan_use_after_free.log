@@ -1,0 +1,11 @@
+Application: asan_demo
+PID: 10370
+Signal: SIGABRT
+Error: Use After Free
+Message: AddressSanitizer detected Use After Free.
+
+Stack Trace:
+#0 0x000000401414 main at asan_demo.c:26
+#1 0x716f4c02a600 __libc_start_call_main at libc_start_call_main.h:59
+#2 0x716f4c02a717 __libc_start_main_impl at libc-start.c:360
+#3 0x000000401194 _start

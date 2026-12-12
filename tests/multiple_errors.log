@@ -1,0 +1,9 @@
+Application: memory_test
+PID: 4003
+Signal: SIGABRT
+Error: Out of Memory
+Message: Double Free detected during cleanup
+
+Stack Trace:
+#0 0x401300 cleanup at memory.c:30
+#1 0x401350 main at memory.c:60
