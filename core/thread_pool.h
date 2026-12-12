@@ -16,7 +16,8 @@ int analyze_batch(
     CrashReport *crashes,
     int count,
     int thread_count,
-    CrashLoader loader
+    CrashLoader loader,
+    int *results
 );
 
 #endif

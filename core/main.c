@@ -181,14 +181,22 @@ static int analyze_multiple_crashes(
     int *duplicate_of =
         calloc((size_t)count, sizeof(*duplicate_of));
 
-    if (crashes == NULL || duplicate_of == NULL)
+    int *results =
+        calloc((size_t)count, sizeof(*results));
+
+    char **valid_filenames =
+        calloc((size_t)count, sizeof(*valid_filenames));
+
+    int exit_code = 1;
+
+    if (crashes == NULL ||
+        duplicate_of == NULL ||
+        results == NULL ||
+        valid_filenames == NULL)
     {
         fprintf(stderr, "Memory allocation failed.\n");
 
-        free(crashes);
-        free(duplicate_of);
-
-        return 1;
+        goto cleanup;
     }
 
     if (format == NULL)
@@ -208,19 +216,55 @@ static int analyze_multiple_crashes(
             crashes,
             count,
             thread_count,
-            load_crash) != 0)
+            load_crash,
+            results) != 0)
     {
         fprintf(stderr, "Batch analysis failed.\n");
 
-        free(crashes);
-        free(duplicate_of);
+        goto cleanup;
+    }
 
-        return 1;
+    int valid_count = 0;
+    int skipped_count = 0;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (results[i] == 0)
+        {
+            if (valid_count != i)
+                crashes[valid_count] = crashes[i];
+
+            valid_filenames[valid_count] = filenames[i];
+
+            valid_count++;
+        }
+        else
+        {
+            fprintf(stderr,
+                    "Skipped: %s\n",
+                    filenames[i]);
+
+            skipped_count++;
+        }
+    }
+
+    if (format == NULL)
+    {
+        printf("Successful Files: %d\n", valid_count);
+        printf("Skipped Files: %d\n", skipped_count);
+    }
+
+    if (valid_count == 0)
+    {
+        fprintf(stderr,
+                "Error: All crash reports failed.\n");
+
+        goto cleanup;
     }
 
     int group_count = group_crashes(
         crashes,
-        count,
+        valid_count,
         duplicate_of
     );
 
@@ -228,10 +272,7 @@ static int analyze_multiple_crashes(
     {
         fprintf(stderr, "Crash grouping failed.\n");
 
-        free(crashes);
-        free(duplicate_of);
-
-        return 1;
+        goto cleanup;
     }
 
     int result = 0;
@@ -243,8 +284,8 @@ static int analyze_multiple_crashes(
             format,
             crashes,
             duplicate_of,
-            filenames,
-            count,
+            valid_filenames,
+            valid_count,
             group_count
         );
 
@@ -253,21 +294,27 @@ static int analyze_multiple_crashes(
     }
     else
     {
-        printf("All crash reports analyzed successfully!\n\n");
+        printf("\nValid crash reports analyzed successfully!\n\n");
 
         print_crash_groups(
             crashes,
             duplicate_of,
-            filenames,
-            count,
+            valid_filenames,
+            valid_count,
             group_count
         );
     }
 
+    exit_code = result != 0 ? 1 : 0;
+
+cleanup:
+
     free(crashes);
     free(duplicate_of);
+    free(results);
+    free(valid_filenames);
 
-    return result != 0 ? 1 : 0;
+    return exit_code;
 }
 
 int main(int argc, char *argv[])
