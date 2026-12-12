@@ -1,6 +1,136 @@
 #include <stdio.h>
 #include <string.h>
+#include <pthread.h>
 #include "signal_analyzer.h"
+#include "aho_corasick.h"
+
+typedef struct {
+    const char *key;
+    const char *cause;
+    const char *recommendation;
+} DiagnosisRule;
+
+static const DiagnosisRule phrase_rules[] = {
+    {
+        "double free",
+        "Memory may have been freed twice.",
+        "Review memory ownership and free each allocation once."
+    },
+    {
+        "use after free",
+        "Access to previously released memory.",
+        "Check pointer lifetimes and use AddressSanitizer."
+    },
+    {
+        "use-after-free",
+        "Access to previously released memory.",
+        "Check pointer lifetimes and use AddressSanitizer."
+    },
+    {
+        "heap buffer overflow",
+        "Access outside allocated heap memory.",
+        "Check allocation sizes and array boundaries."
+    },
+    {
+        "heap-buffer-overflow",
+        "Access outside allocated heap memory.",
+        "Check allocation sizes and array boundaries."
+    },
+    {
+        "stack overflow",
+        "Stack space may have been exhausted.",
+        "Check recursion depth and large local variables."
+    },
+    {
+        "stack-overflow",
+        "Stack space may have been exhausted.",
+        "Check recursion depth and large local variables."
+    },
+    {
+        "null pointer",
+        "Possible null pointer dereference.",
+        "Validate pointers before accessing memory."
+    },
+    {
+        "out of memory",
+        "The application may have exhausted available memory.",
+        "Check memory allocations and investigate memory leaks."
+    }
+};
+
+static const DiagnosisRule signal_rules[] = {
+    {
+        "SIGSEGV",
+        "Possible invalid memory access.",
+        "Check pointers, array boundaries, and memory lifetime."
+    },
+    {
+        "SIGFPE",
+        "Possible division by zero or arithmetic exception.",
+        "Validate operands and check arithmetic operations."
+    },
+    {
+        "SIGABRT",
+        "Abnormal termination or failed assertion.",
+        "Check assertions, abort calls, and memory corruption."
+    },
+    {
+        "SIGBUS",
+        "Possible invalid memory mapping or alignment.",
+        "Check memory alignment and mapped file boundaries."
+    },
+    {
+        "SIGILL",
+        "An illegal CPU instruction may have been executed.",
+        "Check executable compatibility and corrupted code."
+    },
+    {
+        "SIGTERM",
+        "The process received a termination request.",
+        "Check process management and shutdown logs."
+    },
+    {
+        "SIGKILL",
+        "The process was forcibly terminated.",
+        "Check system logs and possible out-of-memory events."
+    },
+    {
+        "SIGINT",
+        "The process received an interrupt signal.",
+        "Check user interruption and signal handling."
+    }
+};
+
+#define PHRASE_COUNT \
+    (sizeof(phrase_rules) / sizeof(phrase_rules[0]))
+
+#define SIGNAL_COUNT \
+    (sizeof(signal_rules) / sizeof(signal_rules[0]))
+
+static AhoCorasick automaton;
+
+static pthread_once_t init_once =
+    PTHREAD_ONCE_INIT;
+
+static int automaton_ready = 0;
+
+static void initialize_automaton(void)
+{
+    const char *patterns[PHRASE_COUNT];
+
+    for (size_t i = 0; i < PHRASE_COUNT; i++)
+    {
+        patterns[i] = phrase_rules[i].key;
+    }
+
+    if (aho_build(
+            &automaton,
+            patterns,
+            PHRASE_COUNT) == 0)
+    {
+        automaton_ready = 1;
+    }
+}
 
 static void set_diagnosis(
     CrashReport *crash,
@@ -8,22 +138,19 @@ static void set_diagnosis(
     const char *recommendation
 )
 {
-    snprintf(crash->probable_cause,
-             sizeof(crash->probable_cause),
-             "%s", cause);
+    snprintf(
+        crash->probable_cause,
+        sizeof(crash->probable_cause),
+        "%s",
+        cause
+    );
 
-    snprintf(crash->recommendation,
-             sizeof(crash->recommendation),
-             "%s", recommendation);
-}
-
-static int has_error(
-    const CrashReport *crash,
-    const char *error
-)
-{
-    return strstr(crash->error_type, error) != NULL ||
-           strstr(crash->error_message, error) != NULL;
+    snprintf(
+        crash->recommendation,
+        sizeof(crash->recommendation),
+        "%s",
+        recommendation
+    );
 }
 
 void analyze_signal(CrashReport *crash)
@@ -31,124 +158,60 @@ void analyze_signal(CrashReport *crash)
     if (crash == NULL)
         return;
 
-    if (has_error(crash, "Double Free") ||
-        has_error(crash, "double free"))
+    if (pthread_once(
+            &init_once,
+            initialize_automaton) == 0 &&
+        automaton_ready)
     {
-        set_diagnosis(
-            crash,
-            "Memory may have been freed twice.",
-            "Review memory ownership and free each allocation once."
+        uint64_t matches = aho_search(
+            &automaton,
+            crash->error_type
         );
-    }
 
-    else if (has_error(crash, "Use After Free") ||
-             has_error(crash, "use-after-free"))
-    {
-        set_diagnosis(
-            crash,
-            "Access to previously released memory.",
-            "Check pointer lifetimes and use AddressSanitizer."
+        matches |= aho_search(
+            &automaton,
+            crash->error_message
         );
-    }
 
-    else if (has_error(crash, "Heap Buffer Overflow") ||
-             has_error(crash, "heap-buffer-overflow"))
-    {
-        set_diagnosis(
-            crash,
-            "Access outside allocated heap memory.",
-            "Check allocation sizes and array boundaries."
-        );
-    }
+        for (size_t i = 0; i < PHRASE_COUNT; i++)
+        {
+            if (matches & (UINT64_C(1) << i))
+            {
+                set_diagnosis(
+                    crash,
+                    phrase_rules[i].cause,
+                    phrase_rules[i].recommendation
+                );
 
-    else if (has_error(crash, "Stack Overflow") ||
-             has_error(crash, "stack-overflow"))
-    {
-        set_diagnosis(
-            crash,
-            "Stack space may have been exhausted.",
-            "Check recursion depth and large local variables."
-        );
+                return;
+            }
+        }
     }
-
-    else if (strcmp(crash->signal, "SIGSEGV") == 0)
-    {
-        set_diagnosis(
-            crash,
-            "Possible invalid memory access.",
-            "Check pointers, array boundaries, and memory lifetime."
-        );
-    }
-
-    else if (strcmp(crash->signal, "SIGFPE") == 0)
-    {
-        set_diagnosis(
-            crash,
-            "Possible division by zero or arithmetic exception.",
-            "Validate operands and check arithmetic operations."
-        );
-    }
-
-    else if (strcmp(crash->signal, "SIGABRT") == 0)
-    {
-        set_diagnosis(
-            crash,
-            "Abnormal termination or failed assertion.",
-            "Check assertions, abort calls, and memory corruption."
-        );
-    }
-
-    else if (strcmp(crash->signal, "SIGBUS") == 0)
-    {
-        set_diagnosis(
-            crash,
-            "Possible invalid memory mapping or alignment.",
-            "Check memory alignment and mapped file boundaries."
-        );
-    }
-
-    else if (strcmp(crash->signal, "SIGILL") == 0)
-    {
-        set_diagnosis(
-            crash,
-            "An illegal CPU instruction may have been executed.",
-            "Check executable compatibility and corrupted code."
-        );
-    }
-
-    else if (strcmp(crash->signal, "SIGTERM") == 0)
-    {
-        set_diagnosis(
-            crash,
-            "The process received a termination request.",
-            "Check process management and shutdown logs."
-        );
-    }
-
-    else if (strcmp(crash->signal, "SIGKILL") == 0)
-    {
-        set_diagnosis(
-            crash,
-            "The process was forcibly terminated.",
-            "Check system logs and possible out-of-memory events."
-        );
-    }
-
-    else if (strcmp(crash->signal, "SIGINT") == 0)
-    {
-        set_diagnosis(
-            crash,
-            "The process received an interrupt signal.",
-            "Check user interruption and signal handling."
-        );
-    }
-
     else
     {
-        set_diagnosis(
-            crash,
-            "Unable to determine the probable cause.",
-            "Inspect the stack trace and debugger output."
-        );
+        fprintf(stderr,
+                "Warning: Phrase matching unavailable.\n");
     }
+
+    for (size_t i = 0; i < SIGNAL_COUNT; i++)
+    {
+        if (strcmp(
+                crash->signal,
+                signal_rules[i].key) == 0)
+        {
+            set_diagnosis(
+                crash,
+                signal_rules[i].cause,
+                signal_rules[i].recommendation
+            );
+
+            return;
+        }
+    }
+
+    set_diagnosis(
+        crash,
+        "Unable to determine the probable cause.",
+        "Inspect the stack trace and debugger output."
+    );
 }

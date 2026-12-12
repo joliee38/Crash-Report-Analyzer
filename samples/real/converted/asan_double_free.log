@@ -1,0 +1,12 @@
+Application: asan_demo
+PID: 10436
+Signal: SIGABRT
+Error: Double Free
+Message: AddressSanitizer detected Double Free.
+
+Stack Trace:
+#0 0x790d6a32a3ff free at asan_malloc_linux.cpp:51
+#1 0x000000401471 main at asan_demo.c:31
+#2 0x790d69e2a600 __libc_start_call_main at libc_start_call_main.h:59
+#3 0x790d69e2a717 __libc_start_main_impl at libc-start.c:360
+#4 0x000000401194 _start

@@ -1,0 +1,12 @@
+Application: gdb_demo
+Signal: SIGSEGV
+Error: Segmentation Fault
+Message: GDB captured SIGSEGV.
+
+Stack Trace:
+#0 0x0 __pthread_kill_implementation at pthread_kill.c:44
+#1 0x0 __pthread_kill_internal at pthread_kill.c:89
+#2 0x0 __GI___pthread_kill at pthread_kill.c:100
+#3 0x00007ffff7c45b7e __GI_raise at raise.c:26
+#4 0x000055555555519b segmentation_fault at gdb_demo.c:8
+#5 0x0000555555555209 main at gdb_demo.c:27

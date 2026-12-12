@@ -1,0 +1,11 @@
+Application: asan_demo
+PID: 10316
+Signal: SIGABRT
+Error: Heap Buffer Overflow
+Message: AddressSanitizer detected Heap Buffer Overflow.
+
+Stack Trace:
+#0 0x000000401384 main at asan_demo.c:18
+#1 0x734dfb02a600 __libc_start_call_main at libc_start_call_main.h:59
+#2 0x734dfb02a717 __libc_start_main_impl at libc-start.c:360
+#3 0x000000401194 _start

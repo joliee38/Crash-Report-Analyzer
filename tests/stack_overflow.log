@@ -1,0 +1,10 @@
+Application: recursion_test
+PID: 4006
+Signal: SIGSEGV
+Error: Stack Overflow
+Message: Excessive recursive function calls
+
+Stack Trace:
+#0 0x401600 recursive_call at recursion.c:10
+#1 0x401600 recursive_call at recursion.c:10
+#2 0x401650 main at recursion.c:30

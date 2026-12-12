@@ -1,0 +1,9 @@
+Application: buffer_test
+PID: 4005
+Signal: SIGABRT
+Error: heap-buffer-overflow
+Message: Invalid write outside heap allocation
+
+Stack Trace:
+#0 0x401500 write_buffer at buffer.c:50
+#1 0x401550 main at buffer.c:80
