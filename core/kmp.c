@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -5,6 +6,7 @@
 #include "file_reader.h"
 #include "report.h"
 
+// Build the LPS array
 static void build_lps(
     const char *pattern,
     size_t length,
@@ -36,6 +38,7 @@ static void build_lps(
     }
 }
 
+// Search for the pattern using KMP
 static int kmp_search(
     const char *text,
     size_t text_length,
@@ -70,6 +73,7 @@ static int kmp_search(
     return 0;
 }
 
+// Search in all crash report files
 static int search_files(
     const char *pattern,
     int count,
@@ -77,6 +81,7 @@ static int search_files(
     int json_mode
 )
 {
+    // Check input validity
     if (pattern == NULL ||
         pattern[0] == '\0' ||
         count <= 0 ||
@@ -91,6 +96,7 @@ static int search_files(
 
     size_t pattern_length = strlen(pattern);
 
+    // Allocate memory for LPS and skipped files
     size_t *lps = calloc(
         pattern_length,
         sizeof(*lps)
@@ -111,11 +117,13 @@ static int search_files(
         return 2;
     }
 
+    // Build LPS array
     build_lps(pattern, pattern_length, lps);
 
     size_t matching_lines = 0;
     int skipped_count = 0;
 
+    // Print JSON header
     if (json_mode)
     {
         printf("{\n\"pattern\": ");
@@ -125,10 +133,12 @@ static int search_files(
         printf("\"results\": [\n");
     }
 
+    // Loop through all files
     for (int i = 0; i < count; i++)
     {
         char *content = read_crash_file(filenames[i]);
 
+        // Skip files that cannot be read
         if (content == NULL)
         {
             skipped[skipped_count++] = filenames[i];
@@ -142,6 +152,7 @@ static int search_files(
         char *line = content;
         size_t line_number = 1;
 
+        // Process each line
         while (*line != '\0')
         {
             char *end = strchr(line, '\n');
@@ -151,6 +162,7 @@ static int search_files(
 
             size_t length = (size_t)(end - line);
 
+            // Check if the pattern matches
             if (kmp_search(
                     line,
                     length,
@@ -180,6 +192,7 @@ static int search_files(
                 }
                 else
                 {
+                    // Print matching results
                     printf("%s:%zu: ",
                            filenames[i],
                            line_number);
@@ -201,6 +214,7 @@ static int search_files(
         free(content);
     }
 
+    // Print final results
     if (json_mode)
     {
         printf("\n],\n");
@@ -227,9 +241,11 @@ static int search_files(
             printf("No matching crash reports found.\n");
     }
 
+    // Free allocated memory
     free(lps);
     free(skipped);
 
+    // Check for output errors
     if (fflush(stdout) == EOF ||
         ferror(stdout) ||
         skipped_count > 0)
@@ -240,6 +256,7 @@ static int search_files(
     return matching_lines > 0 ? 0 : 1;
 }
 
+// Search with normal output
 int search_crash_files(
     const char *pattern,
     int count,
@@ -251,6 +268,7 @@ int search_crash_files(
     );
 }
 
+// Search with JSON output
 int search_crash_files_json(
     const char *pattern,
     int count,
