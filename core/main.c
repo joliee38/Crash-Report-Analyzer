@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,11 +14,13 @@
 #include "kmp.h"
 #include "levenshtein.h"
 
+// Return Unknown if the value is empty
 static const char *display_value(const char *value)
 {
     return value[0] != '\0' ? value : "Unknown";
 }
 
+// Load and analyze a crash report
 static int load_crash(
     const char *filename,
     CrashReport *crash
@@ -47,6 +50,7 @@ static int load_crash(
     return 0;
 }
 
+// Display crash report details and analysis
 static void print_crash(
     const char *filename,
     const CrashReport *crash
@@ -95,6 +99,7 @@ static void print_crash(
     printf("Crash analyzed successfully!\n");
 }
 
+// Compare two crash reports using LCS and Levenshtein
 static int compare_crashes(
     const char *first_file,
     const char *second_file
@@ -146,6 +151,7 @@ static int compare_crashes(
     printf("          SIMILARITY RESULT\n");
     printf("====================================\n");
 
+    // Check if there is enough data for comparison
     if (lcs_score < 0.0 || edit_score < 0.0)
     {
         printf("LCS Similarity: Unavailable\n");
@@ -169,6 +175,7 @@ static int compare_crashes(
     printf("Threshold              : %.2f%%\n",
            SIMILARITY_THRESHOLD);
 
+    // Display whether the crashes are similar
     if (are_similar(&first, &second))
         printf("Result: Similar Crashes\n");
     else
@@ -179,6 +186,7 @@ static int compare_crashes(
     return 0;
 }
 
+// Analyze multiple crash reports using threads
 static int analyze_multiple_crashes(
     int count,
     char *filenames[],
@@ -186,6 +194,7 @@ static int analyze_multiple_crashes(
     const char *format
 )
 {
+    // Validate the number of files
     if (count <= 0 || count > MAX_REPORTS)
     {
         fprintf(stderr,
@@ -194,6 +203,7 @@ static int analyze_multiple_crashes(
         return 1;
     }
 
+    // Allocate memory for crash reports
     CrashReport *crashes =
         calloc((size_t)count, sizeof(*crashes));
 
@@ -213,6 +223,7 @@ static int analyze_multiple_crashes(
         return 1;
     }
 
+    // Display batch processing information
     if (format == NULL)
     {
         printf("====================================\n");
@@ -225,6 +236,7 @@ static int analyze_multiple_crashes(
         fflush(stdout);
     }
 
+    // Analyze all files using the thread pool
     if (analyze_batch(
             filenames,
             crashes,
@@ -238,6 +250,7 @@ static int analyze_multiple_crashes(
         goto cleanup;
     }
 
+    // Separate valid files from skipped files
     for (int i = 0; i < count; i++)
     {
         if (results[i] == 0)
@@ -256,17 +269,20 @@ static int analyze_multiple_crashes(
         }
     }
 
+    // Display processing results
     if (format == NULL)
     {
         printf("Successful Files: %d\n", valid_count);
         printf("Skipped Files: %d\n", skipped_count);
     }
 
+    // Check if any valid files were found
     if (valid_count == 0)
     {
         fprintf(stderr,
                 "Error: All crash reports failed.\n");
 
+        // Generate an empty JSON report if requested
         if (format != NULL &&
             strcmp(format, "json") == 0)
         {
@@ -289,6 +305,7 @@ static int analyze_multiple_crashes(
         goto cleanup;
     }
 
+    // Group similar crash reports
     int group_count = group_crashes(
         crashes,
         valid_count,
@@ -301,6 +318,7 @@ static int analyze_multiple_crashes(
         goto cleanup;
     }
 
+    // Generate the requested report format
     if (format != NULL)
     {
         if (generate_report(
@@ -322,6 +340,7 @@ static int analyze_multiple_crashes(
     {
         printf("\nValid crash reports analyzed successfully!\n\n");
 
+        // Display grouped crash reports
         print_crash_groups(
             crashes,
             duplicate_of,
@@ -335,13 +354,16 @@ static int analyze_multiple_crashes(
 
 cleanup:
 
+    // Free allocated memory
     free(crashes);
 
     return exit_code;
 }
 
+// Main function: handles command-line arguments
 int main(int argc, char *argv[])
 {
+    // Search crash files
     if (argc >= 2 &&
         (strcmp(argv[1], "--search") == 0 ||
          strcmp(argv[1], "--search-json") == 0))
@@ -367,6 +389,7 @@ int main(int argc, char *argv[])
         );
     }
 
+    // Group crashes using multiple threads
     if (argc >= 3 &&
         strcmp(argv[1], "--group") == 0)
     {
@@ -376,6 +399,7 @@ int main(int argc, char *argv[])
         );
     }
 
+    // Group crashes using one thread
     if (argc >= 3 &&
         strcmp(argv[1], "--group-sequential") == 0)
     {
@@ -384,6 +408,7 @@ int main(int argc, char *argv[])
         );
     }
 
+    // Generate JSON report
     if (argc >= 3 &&
         strcmp(argv[1], "--json") == 0)
     {
@@ -393,6 +418,7 @@ int main(int argc, char *argv[])
         );
     }
 
+    // Generate CSV report
     if (argc >= 3 &&
         strcmp(argv[1], "--csv") == 0)
     {
@@ -402,6 +428,7 @@ int main(int argc, char *argv[])
         );
     }
 
+    // Generate TXT report
     if (argc >= 3 &&
         strcmp(argv[1], "--txt") == 0)
     {
@@ -411,12 +438,14 @@ int main(int argc, char *argv[])
         );
     }
 
+    // Compare two crash reports
     if (argc == 4 &&
         strcmp(argv[1], "--compare") == 0)
     {
         return compare_crashes(argv[2], argv[3]);
     }
 
+    // Analyze a single crash report
     if (argc == 2 && argv[1][0] != '-')
     {
         CrashReport crash;
@@ -429,6 +458,7 @@ int main(int argc, char *argv[])
         return 0;
     }
 
+    // Display available commands
     fprintf(stderr,
         "Usage: ./analyzer <crash_file>\n"
         "       ./analyzer --compare <file1> <file2>\n"
