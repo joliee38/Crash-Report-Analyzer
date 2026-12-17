@@ -29,6 +29,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 class CrashAnalyzerApp:
 
+    # Initialize the application
     def __init__(self, root):
 
         self.root = root
@@ -42,6 +43,7 @@ class CrashAnalyzerApp:
 
         configure_style(root)
 
+        # Initialize application data
         self.selected_files = []
         self.analyzed_files = []
         self.current_report = None
@@ -49,6 +51,7 @@ class CrashAnalyzerApp:
 
         self.result_queue = queue.Queue()
 
+        # Initialize status messages
         self.status = tk.StringVar(
             value="Ready | Select crash files to begin"
         )
@@ -63,6 +66,7 @@ class CrashAnalyzerApp:
 
         self.buttons = []
 
+        # Build the main interface
         self.build_header()
         self.build_toolbar()
         self.build_statusbar()
@@ -73,6 +77,7 @@ class CrashAnalyzerApp:
             self.check_results
         )
 
+    # Create the application header
     def build_header(self):
 
         header = tk.Frame(
@@ -115,6 +120,7 @@ class CrashAnalyzerApp:
             font=("Arial", 10)
         ).pack(anchor="w", pady=(6, 0))
 
+    # Create reusable buttons
     def make_button(self, parent, title, command):
 
         button = tk.Button(
@@ -137,6 +143,7 @@ class CrashAnalyzerApp:
 
         return button
 
+    # Create the toolbar and its buttons
     def build_toolbar(self):
 
         toolbar = tk.Frame(
@@ -195,6 +202,7 @@ class CrashAnalyzerApp:
             padx=4
         )
 
+        # Allow searching by pressing Enter
         self.search_entry.bind(
             "<Return>",
             lambda event: self.search()
@@ -210,6 +218,7 @@ class CrashAnalyzerApp:
             pady=6
         ).pack(fill="x")
 
+    # Create the dashboard area
     def build_dashboard(self):
 
         content = tk.Frame(
@@ -226,6 +235,7 @@ class CrashAnalyzerApp:
 
         self.dashboard = DashboardView(content)
 
+    # Create the bottom status bar
     def build_statusbar(self):
 
         bar = tk.Label(
@@ -243,6 +253,7 @@ class CrashAnalyzerApp:
             fill="x"
         )
 
+    # Enable or disable buttons during operations
     def set_busy(self, busy):
 
         self.busy = busy
@@ -258,6 +269,7 @@ class CrashAnalyzerApp:
             cursor="watch" if busy else ""
         )
 
+    # Run long operations in a background thread
     def run_task(self, task, callback, message):
 
         if self.busy:
@@ -301,6 +313,7 @@ class CrashAnalyzerApp:
                 str(error)
             )
 
+    # Check for completed background tasks
     def check_results(self):
 
         try:
@@ -348,6 +361,7 @@ class CrashAnalyzerApp:
             self.check_results
         )
 
+    # Open the file selection dialog
     def open_files(self):
 
         if self.busy:
@@ -366,6 +380,7 @@ class CrashAnalyzerApp:
         if not files:
             return
 
+        # Save selected files
         self.selected_files = list(files)
 
         self.analyzed_files = []
@@ -388,6 +403,7 @@ class CrashAnalyzerApp:
             "Files selected successfully."
         )
 
+    # Start crash report analysis
     def analyze(self):
 
         if self.busy:
@@ -412,6 +428,7 @@ class CrashAnalyzerApp:
             "skipped": []
         })
 
+        # Handle analysis results
         def finished(data):
 
             self.show_analysis(data, files)
@@ -422,6 +439,7 @@ class CrashAnalyzerApp:
             "Analyzing crash reports using C Core..."
         )
 
+    # Display analysis results
     def show_analysis(self, data, files):
 
         self.dashboard.load_report(data)
@@ -449,6 +467,7 @@ class CrashAnalyzerApp:
                 "No valid crash reports found."
             )
 
+    # Search crash files using KMP
     def search(self):
 
         if self.busy:
@@ -482,6 +501,7 @@ class CrashAnalyzerApp:
             f"Searching for {keyword} using KMP..."
         )
 
+    # Display search results
     def show_search(self, data):
 
         self.dashboard.show_search_results(data)
@@ -504,6 +524,7 @@ class CrashAnalyzerApp:
                 + "\n".join(skipped)
             )
 
+    # Export the analysis report
     def export(self):
 
         if self.busy:
@@ -561,6 +582,7 @@ class CrashAnalyzerApp:
             f"Exporting {file_format.upper()} report..."
         )
 
+    # Display export confirmation
     def export_finished(self, path):
 
         self.status.set(
@@ -572,6 +594,7 @@ class CrashAnalyzerApp:
             f"Report saved successfully:\n{path}"
         )
 
+    # Clear all selected files and results
     def clear(self):
 
         if self.busy:
@@ -601,6 +624,7 @@ class CrashAnalyzerApp:
         )
 
 
+# Start the application
 if __name__ == "__main__":
 
     root = tk.Tk()
