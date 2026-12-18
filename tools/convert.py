@@ -2,7 +2,7 @@ import argparse
 import re
 from pathlib import Path
 
-
+# Matches stack trace frames extracted from GDB or AddressSanitizer logs
 FRAME = re.compile(
     r'^\s*#(\d+)\s+(?:(0x[0-9a-fA-F]+)\s+)?(.*)$'
 )
@@ -19,7 +19,7 @@ SOURCE = re.compile(
     r'\s+(\S+?):(\d+)(?::\d+)?(?:\s+\(.*\))?$'
 )
 
-
+# Cleans function names and removes unsupported characters
 def clean_symbol(text):
     text = text.split('(', 1)[0].strip()
     text = re.sub(r'\s+', '_', text)
@@ -31,7 +31,7 @@ def clean_symbol(text):
 
     return '??'
 
-
+# Extracts and validates the source filename and line number
 def clean_source(path, number):
     name = re.split(r'[/\\]', path.strip())[-1]
 
@@ -45,7 +45,7 @@ def clean_source(path, number):
 
     return ''
 
-
+# Parses a single stack trace line and extracts its address and source location
 def parse_frame(line, kind):
     match = FRAME.match(line)
 
@@ -86,7 +86,7 @@ def parse_frame(line, kind):
         f'{address or "0x0"} {symbol}{location}'
     )
 
-
+# Extracts consecutive stack frames and validates their order
 def extract_frames(text, kind):
     frames = []
 
@@ -117,7 +117,7 @@ def extract_frames(text, kind):
 
     return frames
 
-
+# Detects the crash report format and converts it into a unified report
 def convert(text, app, asan_signal):
     match = ASAN.search(text)
 
