@@ -3,6 +3,7 @@
 #include "hash_table.h"
 #include "similarity.h"
 
+
 int group_crashes(
     CrashReport *crashes,
     int count,
