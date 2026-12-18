@@ -2,6 +2,7 @@
 #include <string.h>
 #include "hash_table.h"
 
+
 void hash_table_init(HashTable *table)
 {
     memset(table, 0, sizeof(*table));
