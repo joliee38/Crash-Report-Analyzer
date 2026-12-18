@@ -132,7 +132,6 @@ static int parse_frame(
     {
         return -1;
     }
-
     frame->line_number = (int)line_number;
 
     return 0;
@@ -172,7 +171,6 @@ int parse_stack_trace(
         {
             trimmed_end--;
         }
-
         size_t length = (size_t)(trimmed_end - start);
 
         if (length == strlen("Stack Trace:") &&
@@ -228,7 +226,6 @@ void print_stack_trace(const CrashReport *crash)
     printf("\n====================================\n");
     printf("            STACK TRACE\n");
     printf("====================================\n");
-
     printf("Total Frames: %d\n\n", crash->frame_count);
 
     if (crash->frame_count == 0)
