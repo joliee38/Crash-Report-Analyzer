@@ -19,7 +19,6 @@ static const char *display_value(const char *value)
 {
     return value[0] != '\0' ? value : "Unknown";
 }
-
 // Load and analyze a crash report
 static int load_crash(
     const char *filename,
@@ -49,7 +48,6 @@ static int load_crash(
 
     return 0;
 }
-
 // Display crash report details and analysis
 static void print_crash(
     const char *filename,
