@@ -3,7 +3,6 @@ from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 from pathlib import Path
 
-
 BG = "#0B1220"
 PANEL = "#162235"
 BORDER = "#334155"
@@ -13,7 +12,6 @@ BLUE = "#38BDF8"
 GREEN = "#4ADE80"
 RED = "#FB7185"
 YELLOW = "#FBBF24"
-
 
 def configure_style(root):
     root.configure(bg=BG)
@@ -68,7 +66,6 @@ def configure_style(root):
         "TFrame",
         background=PANEL
     )
-
 
 def make_table(parent, columns, height=5):
     container = tk.Frame(parent, bg=PANEL)
