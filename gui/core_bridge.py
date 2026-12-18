@@ -2,14 +2,11 @@ import json
 import subprocess
 from pathlib import Path
 
-
 ROOT_DIR = Path(__file__).resolve().parent.parent
 ANALYZER = ROOT_DIR / "analyzer"
 
-
 class CoreError(Exception):
     pass
-
 
 def run_core(arguments):
 
