@@ -2,10 +2,8 @@ from ai_agent import explain_selected_crash
 import tkinter as tk
 import threading
 import queue
-
 from tkinter import filedialog, messagebox
 from pathlib import Path
-
 from views import (
     DashboardView,
     configure_style,
@@ -25,7 +23,6 @@ from core_bridge import (
 
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-
 
 class CrashAnalyzerApp:
 
@@ -95,7 +92,6 @@ class CrashAnalyzerApp:
             lambda: explain_selected_crash(self)
         ).pack(side="right", anchor="n", padx=4)
 
-
         tk.Label(
             header,
             text="CRASH REPORT ANALYZER",
@@ -142,7 +138,6 @@ class CrashAnalyzerApp:
         self.buttons.append(button)
 
         return button
-
     # Create the toolbar and its buttons
     def build_toolbar(self):
 
@@ -622,7 +617,6 @@ class CrashAnalyzerApp:
         self.status.set(
             "Ready | Select crash files to begin"
         )
-
 
 # Start the application
 if __name__ == "__main__":
