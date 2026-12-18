@@ -1,6 +1,5 @@
 #ifndef CRASH_H
 #define CRASH_H
-
 #define MAX_NAME 128
 #define MAX_MESSAGE 512
 #define MAX_PATH 512
@@ -34,5 +33,4 @@ typedef struct {
     double similarity;
 
 } CrashReport;
-
 #endif
