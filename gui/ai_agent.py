@@ -8,7 +8,6 @@ from tkinter.scrolledtext import ScrolledText
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
 
 MODEL = "gemini-3.1-flash-lite"
@@ -18,7 +17,6 @@ PANEL = "#162235"
 TEXT = "#F8FAFC"
 BLUE = "#38BDF8"
 YELLOW = "#FBBF24"
-
 
 class AIError(Exception):
     pass
