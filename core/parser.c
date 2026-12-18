@@ -1,11 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 #include <ctype.h>
 #include <limits.h>
 #include <errno.h>
-
 #include "parser.h"
 
 static int extract_field(
