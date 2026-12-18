@@ -12,6 +12,7 @@ venv/
 reports/*
 !reports/.gitkeep
 
+
 .vscode/
 .env
 *.core
