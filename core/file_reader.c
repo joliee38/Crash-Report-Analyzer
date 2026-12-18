@@ -6,6 +6,7 @@
 #include <string.h>
 #include "file_reader.h"
 
+
 char *read_crash_file(const char *filename)
 {
     int fd = open(filename, O_RDONLY);
