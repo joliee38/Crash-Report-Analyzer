@@ -455,7 +455,6 @@ int main(int argc, char *argv[])
 
         return 0;
     }
-
     // Display available commands
     fprintf(stderr,
         "Usage: ./analyzer <crash_file>\n"
