@@ -37,7 +37,6 @@ class CrashAnalyzerApp:
         height = min(850, self.root.winfo_screenheight() - 100)
         self.root.geometry(f"{width}x{height}")
         self.root.minsize(850, 650)
-
         configure_style(root)
 
         # Initialize application data
@@ -73,7 +72,6 @@ class CrashAnalyzerApp:
             100,
             self.check_results
         )
-
     # Create the application header
     def build_header(self):
 
