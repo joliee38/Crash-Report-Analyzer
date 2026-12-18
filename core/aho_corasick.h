@@ -1,12 +1,11 @@
 #ifndef AHO_CORASICK_H
 #define AHO_CORASICK_H
-
 #include <stddef.h>
 #include <stdint.h>
-
 #define AHO_MAX_STATES 256
 #define AHO_ALPHABET_SIZE 256
 #define AHO_MAX_PATTERNS 64
+
 
 typedef struct {
     int next[AHO_ALPHABET_SIZE];
