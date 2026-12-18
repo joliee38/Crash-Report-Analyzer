@@ -8,4 +8,5 @@ int parse_crash_report(
     CrashReport *crash
 );
 
+
 #endif
