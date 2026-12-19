@@ -132,6 +132,7 @@ static void initialize_automaton(void)
     }
 }
 
+
 static void set_diagnosis(
     CrashReport *crash,
     const char *cause,
