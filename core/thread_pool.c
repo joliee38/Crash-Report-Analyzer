@@ -6,26 +6,19 @@
 typedef struct {
     char *const *filenames;
     CrashReport *crashes;
-
     int *results;
-
     int count;
     int next_index;
-
     CrashLoader loader;
-
     pthread_mutex_t mutex;
-
-} ThreadPool;
-
+} 
+ThreadPool;
 static void *worker(void *arg)
 {
     ThreadPool *pool = arg;
-
     while (1)
     {
         pthread_mutex_lock(&pool->mutex);
-
         if (pool->next_index >= pool->count)
         {
             pthread_mutex_unlock(&pool->mutex);
@@ -33,9 +26,7 @@ static void *worker(void *arg)
         }
 
         int index = pool->next_index;
-
         pool->next_index++;
-
         pthread_mutex_unlock(&pool->mutex);
 
         pool->results[index] = pool->loader(
@@ -43,7 +34,6 @@ static void *worker(void *arg)
             &pool->crashes[index]
         );
     }
-
     return NULL;
 }
 
@@ -69,9 +59,8 @@ int analyze_batch(
 
     if (thread_count > count)
         thread_count = count;
-
+    
     ThreadPool pool = {0};
-
     pool.filenames = filenames;
     pool.crashes = crashes;
     pool.count = count;
@@ -91,7 +80,6 @@ int analyze_batch(
     }
 
     pthread_t threads[MAX_THREADS];
-
     int created = 0;
     int workers_used = 1;
 
@@ -111,13 +99,10 @@ int analyze_batch(
             {
                 fprintf(stderr,
                         "Warning: Unable to create worker.\n");
-
                 break;
             }
-
             created++;
         }
-
         if (created == 0)
         {
             worker(&pool);
@@ -125,25 +110,20 @@ int analyze_batch(
         else
         {
             workers_used = created;
-
             for (int i = 0; i < created; i++)
             {
                 if (pthread_join(threads[i], NULL) != 0)
                 {
                     fprintf(stderr,
                             "Thread join failed.\n");
-
                     abort();
                 }
             }
         }
     }
-
     fprintf(stderr,
             "Workers Used: %d\n",
             workers_used);
-
     pthread_mutex_destroy(&pool.mutex);
-
     return 0;
 }
