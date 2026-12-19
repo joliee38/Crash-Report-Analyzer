@@ -48,6 +48,14 @@ run: $(TARGET)
 # Compare two crash reports
 compare: $(TARGET)
 	./$(TARGET) --compare samples/crash_01.log samples/crash_02.log
+	
+# Group crash reports using multiple threads
+group: $(TARGET)
+	./$(TARGET) --group samples/crash_*.log
+
+# Group crash reports sequentially
+sequential: $(TARGET)
+	./$(TARGET) --group-sequential samples/crash_*.log
 
 # Search for a specific pattern
 search: $(TARGET)
