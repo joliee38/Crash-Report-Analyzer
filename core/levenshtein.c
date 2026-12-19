@@ -60,6 +60,7 @@ int levenshtein_distance(
     for (int j = 0; j <= n; j++)
         dp[0][j] = j;
 
+    // Dynamic Programming: find the minimum edit distance by comparing insertion, deletion, and substitution costs for each pair of stack frames.
     for (int i = 1; i <= m; i++)
     {
         for (int j = 1; j <= n; j++)
