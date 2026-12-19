@@ -1,155 +1,521 @@
-Crash Report Analyzer
-System Programming Project — Observability, Security and Systems Utilities
+# Crash Report Analyzer
 
-A crash analysis and reporting utility implemented with a C core and a Python graphical user interface. It reads crash artifacts, extracts diagnostic information, identifies probable causes, compares stack traces, groups related crashes, and generates reports. An optional AI assistant provides additional explanations of selected crashes.
-Features
-- Analyze one or multiple crash report files.
-- Extract application name, process ID (PID), timestamp, signal, error message and stack trace.
-- Identify common crash causes and provide recommended troubleshooting steps using rule-based analysis.
-- Detect exact duplicates and group similar crashes.
-- Compare stack traces using LCS and Levenshtein distance.
-- Search crash logs using the Knuth–Morris–Pratt algorithm.
-- Recognize multiple error phrases using Aho–Corasick matching.
-- Process multiple reports concurrently with POSIX threads.
-- Skip invalid crash reports during batch analysis and display skipped files.
-- View results, crash groups, diagnostic details and stack traces in a Python desktop GUI.
-- Export structured reports in JSON, CSV and TXT through the analyzer; use the GUI's Export menu for available formats, including PDF when offered by the installed version.
-- Ask the optional Gemini-powered AI assistant to explain a selected crash.
-Technologies
-Technology	Purpose
-C	Crash parsing, diagnostic engine, algorithms and reporting
-Python 3	Graphical interface, integration and AI assistant
-Tkinter	Desktop interface
-POSIX file I/O	Safe reading of crash artifacts
-Pthreads	Concurrent crash processing
-GCC and GNU Make	Compiling and building the C program
-GDB and AddressSanitizer	Debugging and producing diagnostic test artifacts
-JSON	Exchange of analysis results between C and Python
-Gemini API	Optional AI-generated crash explanation
-Git and GitHub	Version control and collaboration
-Architecture
-Crash reports (.log / supported text format)
-                    |
-                    v
-             C analysis engine
-    File reading -> Parsing -> Stack trace extraction
-                    |
-                    v
-      Signal diagnosis and phrase matching
-                    |
-                    v
-       Duplicate detection and grouping
-       (FNV-1a and LCS; Levenshtein comparison)
-                    |
-                    v
-        Structured reports / JSON output
-                    |
-                    v
-          Python Tkinter interface
-                    |
-        Optional AI crash explanation
-The Python GUI calls the compiled C executable and receives structured analysis results. The C engine performs the core analysis independently of the AI service. Internet access and an API key are needed only for the optional AI feature.
-Algorithms
-Algorithm	Application
-Longest Common Subsequence (LCS)	Measures similarity between ordered stack-frame function sequences and supports grouping.
-FNV-1a hashing	Generates crash fingerprints for efficient exact-duplicate lookup.
-Knuth–Morris–Pratt (KMP)	Searches text patterns in crash logs without repeatedly scanning the same text.
-Levenshtein distance	Computes the edits needed to transform one function sequence into another, providing a complementary similarity score.
-Aho–Corasick	Searches multiple known error phrases in a single scan, supporting rule-based crash diagnosis.
-LCS and Levenshtein provide complementary measures of similarity. The documented grouping design uses an LCS similarity threshold of 75% for crashes with matching applications and known signals; Levenshtein provides an additional comparison score. Hash fingerprints accelerate duplicate lookup; a matching hash alone is not proof that two crashes are identical. Pthreads provide concurrent processing rather than a crash-classification algorithm.
-Project Structure
+### System Programming Project — Project No. 48
+
+**Egyptian Chinese University (ECU)**
+
+**Category:** Observability, Security, and Systems Utilities  
+**Difficulty Level:** Very Advanced  
+**Core Language:** C  
+**GUI Language:** Python  
+
+---
+
+## 1. Project Overview
+
+Crash Report Analyzer is a system programming tool designed to analyze crash reports, identify probable causes, extract stack traces, detect duplicate crashes, and group similar failures.
+
+The project combines a C-based analysis engine with a Python graphical user interface to provide an efficient and user-friendly crash analysis experience.
+
+It also integrates an optional AI assistant to provide additional explanations and troubleshooting recommendations.
+
+---
+
+## 2. Project Objectives
+
+- Automate crash report analysis.
+- Identify probable causes of software crashes.
+- Extract and analyze stack traces.
+- Detect exact duplicate crashes.
+- Group similar crashes using similarity algorithms.
+- Improve processing efficiency using multithreading.
+- Provide a user-friendly graphical interface.
+- Generate structured analysis reports.
+- Provide AI-assisted crash explanations.
+- Reduce manual debugging effort.
+
+---
+
+## 3. Main Features
+
+### Crash Report Parsing
+
+Extracts diagnostic information from crash reports, including:
+
+- Application Name
+- Process ID (PID)
+- Timestamp
+- Signal
+- Error Type
+- Error Message
+- Stack Trace
+- Function Names
+- Memory Addresses
+- Source Files
+- Line Numbers
+
+### Signal Analysis
+
+Identifies common system signals and provides probable causes and recommendations.
+
+| Signal | Description |
+|--------|-------------|
+| SIGSEGV | Segmentation Fault |
+| SIGFPE | Arithmetic Exception |
+| SIGABRT | Process Aborted |
+| SIGBUS | Bus Error |
+| SIGILL | Illegal Instruction |
+| SIGTERM | Termination Request |
+| SIGKILL | Forced Termination |
+| SIGINT | Interrupt Signal |
+
+### Duplicate Detection
+
+Identifies repeated crash reports using hashing and crash fingerprints.
+
+### Similarity Analysis
+
+Compares stack traces and identifies crashes that may share a common underlying cause.
+
+### Multithreading
+
+Processes multiple crash reports concurrently using POSIX Threads.
+
+### Search Engine
+
+Allows users to search crash reports using signal names, function names, and text patterns.
+
+### Invalid File Handling
+
+Detects invalid or unsupported files and skips them during batch processing while continuing to analyze valid reports.
+
+### Report Export
+
+Supports structured report generation.
+
+- JSON
+- CSV
+- TXT
+
+### AI Integration
+
+Provides optional AI-generated explanations using the Gemini API.
+
+The AI assistant can provide:
+
+- Likely crash causes
+- Technical explanations
+- Debugging recommendations
+- Suggested solutions
+
+---
+
+## 4. Algorithms Used
+
+The project implements five main algorithms.
+
+| Algorithm | Purpose |
+|-----------|---------|
+| Longest Common Subsequence (LCS) | Stack trace similarity and grouping |
+| FNV-1a Hashing | Exact duplicate detection |
+| Knuth-Morris-Pratt (KMP) | Efficient text searching |
+| Levenshtein Distance | Measuring differences between stack traces |
+| Aho-Corasick | Multiple error-pattern matching |
+
+### 4.1 Longest Common Subsequence (LCS)
+
+LCS compares two sequences of function names while preserving their relative order.
+
+It is used to calculate stack trace similarity and group related crashes.
+
+**Similarity Formula**
+
+```text
+Similarity = (LCS Length / Maximum Trace Length) × 100
+```
+
+Example:
+
+```text
+Crash A: parse → load → main
+Crash B: parse → validate → load → main
+
+LCS Length = 3
+Maximum Length = 4
+
+Similarity = 75%
+```
+
+The documented similarity threshold is 75% for eligible crashes with matching applications and known signals.
+
+### 4.2 FNV-1a Hashing
+
+FNV-1a generates a fingerprint for each crash report.
+
+The fingerprint helps identify duplicate candidates efficiently using:
+
+- Application Name
+- Signal
+- Function Sequence
+
+### 4.3 Knuth-Morris-Pratt (KMP)
+
+KMP performs efficient text pattern searching.
+
+It uses a Longest Proper Prefix which is also Suffix (LPS) table to avoid unnecessary comparisons.
+
+Applications include searching for:
+
+- Signals
+- Function names
+- Error messages
+- Keywords
+
+### 4.4 Levenshtein Distance
+
+Levenshtein Distance calculates the minimum number of operations required to transform one stack trace into another.
+
+Supported operations:
+
+- Insertion
+- Deletion
+- Substitution
+
+**Similarity Formula**
+
+```text
+Similarity = (1 - Distance / Maximum Length) × 100
+```
+
+### 4.5 Aho-Corasick
+
+Aho-Corasick detects multiple error patterns during a single scan of the input text.
+
+Example patterns include:
+
+- Double Free
+- Use After Free
+- Heap Buffer Overflow
+- Stack Overflow
+
+It improves the efficiency of rule-based crash diagnosis.
+
+---
+
+## 5. Algorithm Complexity
+
+| Algorithm | Time Complexity |
+|-----------|-----------------|
+| LCS | O(n × m) |
+| FNV-1a | O(n) |
+| KMP | O(n + m) |
+| Levenshtein Distance | O(n × m) |
+| Aho-Corasick | O(n + z) search time after construction |
+
+Where:
+
+- n represents the input length.
+- m represents the second sequence or pattern length.
+- z represents the number of detected matches.
+
+---
+
+## 6. Technologies and Tools
+
+| Technology | Usage |
+|------------|-------|
+| C | Core analysis engine |
+| Python | Graphical user interface |
+| Tkinter | Desktop GUI development |
+| GCC | C compilation |
+| GNU Make | Build automation |
+| POSIX Threads | Multithreading |
+| POSIX File I/O | File processing |
+| GDB | Debugging |
+| AddressSanitizer | Memory error detection |
+| JSON | Data exchange |
+| Gemini API | AI integration |
+| Ubuntu | Development environment |
+| WSL | Linux environment on Windows |
+| VS Code | Source code editor |
+| Git | Version control |
+| GitHub | Collaboration and repository management |
+
+---
+
+## 7. System Architecture
+
+```text
+             Crash Report Files
+                     |
+                     v
+              File Reader
+                     |
+                     v
+              Crash Parser
+                     |
+                     v
+          Stack Trace Extraction
+                     |
+                     v
+            Signal Analysis
+                     |
+                     v
+          Error Pattern Matching
+                     |
+                     v
+        Duplicate & Similarity Analysis
+                     |
+                     v
+              Crash Grouping
+                     |
+                     v
+              JSON Results
+                     |
+                     v
+             Python GUI
+               /     \
+              /       \
+       Report Export   AI Assistant
+```
+
+The C engine handles crash analysis, while the Python interface manages user interaction and visualization.
+
+Both components communicate through structured JSON output.
+
+---
+
+## 8. Project Structure
+
+```text
 Crash-Report-Analyzer/
-├── core/                   # C analysis engine and matching headers
+│
+├── core/
 │   ├── main.c
 │   ├── crash.h
 │   ├── file_reader.c
+│   ├── file_reader.h
 │   ├── parser.c
+│   ├── parser.h
 │   ├── stack_trace.c
+│   ├── stack_trace.h
 │   ├── signal_analyzer.c
+│   ├── signal_analyzer.h
 │   ├── similarity.c
+│   ├── similarity.h
 │   ├── hash_table.c
+│   ├── hash_table.h
 │   ├── grouping.c
+│   ├── grouping.h
 │   ├── thread_pool.c
+│   ├── thread_pool.h
 │   ├── report.c
+│   ├── report.h
 │   ├── kmp.c
+│   ├── kmp.h
 │   ├── levenshtein.c
-│   └── aho_corasick.c
+│   ├── levenshtein.h
+│   ├── aho_corasick.c
+│   └── aho_corasick.h
+│
 ├── gui/
-│   ├── app.py              # Main application window and controls
-│   ├── views.py            # Dashboard and detail views
-│   ├── core_bridge.py      # Python-to-C communication
-│   └── ai_agent.py         # Optional AI integration
-├── samples/                # Example and converted crash reports
-├── tests/                  # Test cases and crash demonstration programs
+│   ├── app.py
+│   ├── views.py
+│   ├── core_bridge.py
+│   └── ai_agent.py
+│
+├── samples/
+│   ├── crash_01.log
+│   ├── crash_02.log
+│   ├── crash_03.log
+│   ├── crash_04.log
+│   ├── crash_05.log
+│   ├── mock/
+│   ├── real/
+│   └── new_crashes/
+│
+├── tests/
+│   ├── crash_programs/
+│   ├── gui_test/
 │   └── run_tests.sh
-├── docs/                   # Project documentation
-├── reports/                # Generated reports
-├── Makefile                # Build and convenience commands
+│
+├── reports/
+├── docs/
+├── Makefile
 └── README.md
-Most C modules also have corresponding .h header files. The tree highlights the main files rather than listing every file in the repository.
-Installation and Setup
-1. Set up the environment on Windows
-The recommended development environment is Ubuntu running through Windows Subsystem for Linux (WSL).
+```
 
-If WSL is not installed, open PowerShell as Administrator and run:
+The structure above highlights the main project components.
+
+---
+
+## 9. Installation and Environment Setup
+
+### Step 1: Install WSL and Ubuntu
+
+Open Windows PowerShell as Administrator and run:
+
+```powershell
 wsl --install -d Ubuntu
-Restart Windows if prompted, launch Ubuntu, and finish its initial account setup. Users already running Ubuntu can skip this step.
+```
 
-Install Visual Studio Code and the WSL extension if you want to edit the project in VS Code.
-2. Install dependencies inside Ubuntu
+Restart the computer if required.
+
+Open Ubuntu and complete the initial username and password setup.
+
+### Step 2: Install Visual Studio Code
+
+Download and install Visual Studio Code.
+
+Recommended extensions:
+
+- WSL
+- C/C++
+- Python
+
+### Step 3: Install Required Dependencies
+
 Open the Ubuntu terminal and run:
+
+```bash
 sudo apt update
-sudo apt install -y build-essential gdb git python3 python3-tk
-Verify the tools:
+```
+
+```bash
+sudo apt install -y build-essential gcc make gdb git python3 python3-pip python3-tk
+```
+
+### Step 4: Verify Installation
+
+```bash
 gcc --version
 make --version
+gdb --version
 python3 --version
+git --version
+```
+
+Verify Tkinter:
+
+```bash
 python3 -m tkinter
-The last command should open a small Tkinter test window. Close it before continuing. A working graphical display is required to launch Tkinter (for example, WSLg on Windows 11).
-3. Clone the repository and open it
-Copy the repository's HTTPS clone URL from GitHub's Code menu, and replace REPOSITORY_URL below with that URL:
-cd ~
+```
+
+A small graphical window should appear.
+
+### Step 5: Clone the Repository
+
+Replace REPOSITORY_URL with the GitHub repository HTTPS URL.
+
+```bash
 git clone REPOSITORY_URL
+```
+
+```bash
 cd Crash-Report-Analyzer
+```
+
+Open the project in VS Code:
+
+```bash
 code .
-If you already have the project, simply open its directory instead of cloning it again.
-4. Build the C engine
-From the project root in the Ubuntu terminal:
+```
+
+### Step 6: Build the Project
+
+```bash
 make clean
 make
-This builds the analyzer executable.
-5. Run the graphical interface
+```
+
+This generates the analyzer executable.
+
+---
+
+## 10. Running the Project
+
+### Run the Graphical User Interface
+
+```bash
 python3 gui/app.py
-Run this command from the project root. Build the C engine first so the GUI can access it.
-How to Use the Application
-1. Click Open Files and select one or more supported crash reports.
-2. Click Analyze to extract crash information, diagnose signals and group related crashes.
-3. Select a crash from the results table to view its details and stack trace.
-4. Open Crash Groups to inspect duplicate and similar crashes.
-5. Use the search field to find a signal, function name or text pattern.
-6. Open Skipped Files to review reports that could not be processed.
-7. Click Export and select an available output format to save the results.
-8. Optionally select a crash and click Explain with AI for further diagnostic guidance.
-Command-Line Usage
-The C engine can be used without the GUI. Run these commands from the project root:
-# Analyze a single crash
+```
+
+### Analyze a Single Crash
+
+```bash
 ./analyzer samples/crash_01.log
+```
 
-# Compare two stack traces
+### Compare Two Crashes
+
+```bash
 ./analyzer --compare samples/crash_01.log samples/crash_02.log
+```
 
-# Group multiple crash reports
+### Group Multiple Crashes
+
+```bash
 ./analyzer --group samples/crash_*.log
+```
 
-# Search for a signal or function name
+### Search Crash Reports
+
+```bash
 ./analyzer --search SIGSEGV samples/crash_*.log
+```
 
-# Generate JSON output
+### Generate JSON Output
+
+```bash
 ./analyzer --json samples/crash_*.log
-The Makefile also provides convenience targets documented in the project, such as make run, make compare, make group and make reports.
-Supported Crash Report Format
-The core parser expects a normalized text format. Example:
-Application: calculator
+```
+
+### Generate Reports
+
+```bash
+make reports
+```
+
+---
+
+## 11. Graphical User Interface
+
+The GUI provides an interactive dashboard containing:
+
+- Total Crashes
+- Crash Groups
+- Exact Duplicates
+- Similar Crashes
+- Skipped Files
+- Crash Details
+- Stack Trace
+- Search Results
+- AI Explanation
+
+### How to Use
+
+1. Launch the application.
+2. Click Open Files.
+3. Select one or multiple crash reports.
+4. Click Analyze.
+5. Select a crash from the results table.
+6. Review the crash details and stack trace.
+7. Navigate to Crash Groups.
+8. Review Skipped Files.
+9. Use Search to locate specific patterns.
+10. Click Export to save the results.
+11. Click Explain with AI for additional assistance.
+
+---
+
+## 12. Supported Input Format
+
+The analyzer accepts crash reports following the supported normalized text format.
+
+Example crash report:
+
+```text
+Application: Calculator
 PID: 1024
 Timestamp: 2026-12-10 10:30:00
 Signal: SIGSEGV
@@ -160,51 +526,190 @@ Stack Trace:
 #0 0x401120 calculate at calculator.c:25
 #1 0x401150 process at calculator.c:40
 #2 0x401180 main at calculator.c:60
-The five built-in sample logs are test data, not a restriction on the files that can be analyzed. New crash reports can be added as long as their contents follow the supported format. Changing a file's extension alone does not make it compatible.
+```
 
-Raw debugger output, Windows Event Viewer records, binary crash dumps and language-specific tracebacks may need a converter before analysis. Unknown signals or missing stack traces reduce diagnostic and comparison accuracy. Preserve the original artifact separately and avoid inventing missing diagnostic information during conversion.
-Optional AI Assistant Setup
-The core analyzer and GUI do not require an API key for normal analysis. To enable Explain with AI, obtain a Gemini API key from Google AI Studio.
+Users can add new crash reports beyond the five provided samples.
 
-Close the GUI first. In the Ubuntu terminal at the project root, run:
+Additional reports can be stored inside:
+
+```text
+samples/new_crashes/
+```
+
+Raw operating system logs, binary crash dumps and unsupported formats may require conversion before analysis.
+
+---
+
+## 13. AI Assistant Configuration
+
+The project includes an optional Gemini-powered AI assistant.
+
+### Step 1: Generate an API Key
+
+Visit:
+
+https://aistudio.google.com/apikey
+
+Create a new API key.
+
+### Step 2: Configure the API Key
+
+Open the Ubuntu terminal and run:
+
+```bash
 read -rsp "Enter Gemini API Key: " AI_API_KEY; echo; export AI_API_KEY
-Paste the key when prompted and press Enter. The key is intentionally hidden while it is being entered. Launch the GUI from the same terminal:
-python3 gui/app.py
-Select a crash, analyze it, and click Explain with AI.
-- Never hard-code a real key in app.py, ai_agent.py or another tracked file.
-- Never upload API keys to GitHub or include them in screenshots or reports.
-- Revoke any key that has been exposed and create a replacement.
-- AI assistance requires a working network connection, a valid key and an available API model/quota. Free-tier availability and limits depend on the provider.
-- Remove sensitive information from crash artifacts before sending them to an external AI service. AI explanations are advisory and should be verified with logs, source code and debugging tools.
-Testing
-Build and run the supplied test script:
-make clean && make
-bash tests/run_tests.sh
-Suggested manual checks:
-- Analyze all five built-in sample crash reports.
-- Compare identical and different stack traces.
-- Search for SIGSEGV and a function name.
-- Analyze a batch containing both valid and invalid files.
-- Test empty files, missing files and invalid stack frames.
-- Check report export and ensure the GUI results agree with the CLI.
-- Add a newly collected, normalized crash report to verify that analysis is not limited to the built-in samples.
-- Test the optional AI feature with a valid key and with no key configured.
-Troubleshooting
-Issue	Solution
-analyzer missing	Run make from the project root.
-Tkinter not installed	Install python3-tk inside Ubuntu and verify it using python3 -m tkinter.
-No GUI window	Ensure the Ubuntu session has a working graphical display.
-No files appear in Open Files	Navigate to the folder containing downloaded or saved logs; make sure the file type filter matches the extension.
-Invalid crash report	Check the contents against the supported normalized text format.
-Invalid API key	Confirm the configured Gemini key, replace it if exposed, and relaunch the GUI from the same terminal after exporting AI_API_KEY.
-AI quota/model error	Check the API project's quota and whether the model configured in gui/ai_agent.py is accessible.
-Limitations and Future Improvements
-- Extend parser and converter support for additional operating-system crash formats and programming languages.
-- Add more automated tests for missing fields, very large logs and diverse stack traces.
-- Improve diagnostic rules and crash-grouping evaluation with larger real-world datasets.
-- Add historical crash analytics and trend visualization.
-- Support richer symbolication and diagnostic metadata where source files and debug symbols are available.
-Conclusion
-The Crash Report Analyzer combines systems programming, string-matching algorithms, dynamic programming, hashing and concurrent processing with a Python desktop interface. Its purpose is to make crash artifacts easier to understand, compare and investigate while reducing repetitive manual diagnostic work.
+```
 
-Developed as an academic System Programming project.
+Paste the API key and press Enter.
+
+The key will remain hidden during input.
+
+### Step 3: Launch the Application
+
+Run the following command in the same terminal:
+
+```bash
+python3 gui/app.py
+```
+
+### Step 4: Use the AI Assistant
+
+1. Open a crash report.
+2. Click Analyze.
+3. Select a crash.
+4. Click Explain with AI.
+5. Review the diagnostic information before sending it.
+6. Read the generated explanation.
+
+### Security Notes
+
+- Never upload API keys to GitHub.
+- Never hard-code API keys inside source files.
+- Never share API keys in screenshots.
+- Revoke exposed API keys immediately.
+- Remove sensitive information before sending crash data to external services.
+- AI-generated explanations should be verified through debugging.
+
+The core analyzer remains functional without an API key.
+
+---
+
+## 14. System Programming Concepts
+
+The project demonstrates several system programming concepts:
+
+- File Handling
+- POSIX System Calls
+- Dynamic Memory Management
+- Pointers
+- Structures
+- String Processing
+- Multithreading
+- Thread Pools
+- Signal Analysis
+- Stack Trace Analysis
+- Hash Tables
+- Dynamic Programming
+- Process Management
+- Inter-Process Communication
+- Error Handling
+- Memory Debugging
+
+---
+
+## 15. Testing
+
+### Run Automated Tests
+
+```bash
+make clean
+make
+bash tests/run_tests.sh
+```
+
+### Testing Scenarios
+
+| Test Case | Expected Behavior |
+|-----------|-------------------|
+| Valid crash report | Successful analysis |
+| Empty file | File rejected or skipped |
+| Invalid crash report | File rejected or skipped |
+| Duplicate crashes | Duplicate detection |
+| Similar crashes | Similarity calculation |
+| Multiple files | Batch processing |
+| Unknown signal | Appropriate fallback handling |
+| Missing stack trace | Limited diagnostic information |
+| Search keyword | Matching results displayed |
+| Report export | Report generated successfully |
+| Missing API key | Core analysis remains available |
+| New supported crash report | Successful parsing and analysis |
+
+### Memory Debugging
+
+The project uses debugging tools such as:
+
+- GDB
+- AddressSanitizer
+
+These tools help investigate memory errors and validate crash behavior.
+
+---
+
+## 16. Advantages
+
+- Automated crash analysis.
+- Efficient duplicate detection.
+- Concurrent file processing.
+- Multiple similarity algorithms.
+- Interactive graphical interface.
+- Structured report generation.
+- Optional AI-powered assistance.
+- Modular architecture.
+- Separation between the C engine and Python GUI.
+- Support for additional compatible crash reports.
+
+---
+
+## 17. Limitations
+
+- Input files must follow a supported format.
+- Raw crash dumps may require additional converters.
+- Missing stack frames can reduce similarity accuracy.
+- Rule-based diagnosis provides probable causes.
+- AI functionality requires internet access and a valid API key.
+- Similar crashes do not necessarily share the same root cause.
+
+---
+
+## 18. Future Improvements
+
+- Support additional crash report formats.
+- Direct Windows Event Viewer integration.
+- Linux Core Dump analysis.
+- Java, Python and Node.js crash parsers.
+- Real-time crash monitoring.
+- Machine learning-based crash classification.
+- Historical crash analytics.
+- Database integration.
+- Advanced data visualization.
+- Offline AI assistance.
+- Cross-platform desktop support.
+
+---
+
+
+## 19. Conclusion
+
+Crash Report Analyzer demonstrates the practical application of system programming concepts, advanced algorithms, concurrent processing, and artificial intelligence integration.
+
+By combining a C-based analysis engine with a Python graphical user interface, the project provides a comprehensive approach to crash detection, diagnosis, comparison, grouping, and reporting.
+
+The system helps developers understand software failures, reduce repetitive debugging tasks, and improve software reliability.
+
+---
+
+**System Programming Project**
+
+**Project No. 48 — Crash Report Analyzer**
+
+**Academic Year 2026–2027**
