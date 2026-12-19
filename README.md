@@ -1,11 +1,7 @@
 # Crash Report Analyzer
 
-### System Programming Project — Project No. 48
-
-**Egyptian Chinese University (ECU)**
 
 **Category:** Observability, Security, and Systems Utilities  
-**Difficulty Level:** Very Advanced  
 **Core Language:** C  
 **GUI Language:** Python  
 
