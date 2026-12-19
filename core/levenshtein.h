@@ -3,6 +3,8 @@
 
 #include "crash.h"
 
+// Declares functions for calculating edit distance and similarity between two crash reports.
+
 int levenshtein_distance(
     const CrashReport *first,
     const CrashReport *second
