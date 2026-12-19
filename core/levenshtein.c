@@ -102,4 +102,5 @@ double levenshtein_similarity(
     return (
         1.0 - (double)distance / maximum
     ) * 100.0;
+    
 }
