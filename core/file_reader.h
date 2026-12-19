@@ -5,4 +5,5 @@
 
 char *read_crash_file(const char *filename);
 
+
 #endif
