@@ -35,7 +35,6 @@ HEADERS = core/crash.h \
 
 # Default target
 .PHONY: all run compare group sequential reports search clean
-
 all: $(TARGET)
 
 # Compile the project
