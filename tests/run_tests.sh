@@ -30,7 +30,6 @@ def run(*args):
         timeout=120
     )
 
-
 def check(name, function):
     global passed, failed
 
