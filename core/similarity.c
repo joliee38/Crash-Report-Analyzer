@@ -2,6 +2,7 @@
 #include <string.h>
 #include "similarity.h"
 
+//access strack trace check
 static int valid_trace(const CrashReport *crash)
 {
     return crash != NULL &&
@@ -9,6 +10,7 @@ static int valid_trace(const CrashReport *crash)
            crash->frame_count <= MAX_FRAMES;
 }
 
+// compare functions name
 static int same_function(
     const StackFrame *first,
     const StackFrame *second
@@ -32,6 +34,7 @@ static int same_function(
     ) == 0;
 }
 
+// calculate longest comman sequence 
 int lcs_length(
     const CrashReport *first,
     const CrashReport *second
@@ -94,11 +97,12 @@ double calculate_similarity(
 
     int common = lcs_length(first, second);
 
-    int maximum = (m > n) ? m : n;
+    int maximum = (m > n) ? m : n;  //Ternary Operator
 
     return ((double)common / maximum) * 100.0;
 }
 
+//check signals 
 static int known_signal(const char *signal)
 {
     const char *signals[] = {
@@ -123,6 +127,7 @@ static int known_signal(const char *signal)
     return 0;
 }
 
+//approve similarity , start here
 int are_similar(
     const CrashReport *first,
     const CrashReport *second
