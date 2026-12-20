@@ -1,4 +1,5 @@
 #include <stdio.h>
+
 #include "grouping.h"
 #include "hash_table.h"
 #include "similarity.h"
